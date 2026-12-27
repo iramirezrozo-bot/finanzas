@@ -227,6 +227,9 @@ body.fuera header,body.fuera nav{display:none}body.fuera{padding-left:0}
 .cuos{display:flex;flex-wrap:wrap;gap:5px;width:100%}.cuos i{width:17px;height:17px;border-radius:50%;background:#ffffffb0}.cuos .si{background:var(--tinta)}
 .cred .pista{width:100%;background:#ffffffb0;margin:0}
 .okc{display:flex;align-items:center;gap:6px;font-weight:600}
+.mensu{background:var(--sol);border-radius:26px;padding:20px;margin-bottom:8px}
+.mensu>.num{font-size:38px;margin-top:4px}.mensu .pista{background:#ffffffb0;margin:12px 0}.mensu .pista i{background:var(--tinta)}
+.dosv{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:8px}.dosv b{display:block;font-size:22px}
 @media(min-width:600px){dialog{margin:auto;border-radius:28px}}
 @media(min-width:960px){
   body{padding:0 0 40px 212px}
@@ -457,7 +460,7 @@ function vHoy(){
    ${rel?'':`<section class="racha"><h2>${r>1?r+' días seguidos anotando':r?'Primer día de tu racha':'Empieza tu racha hoy'}</h2>
     <div class="dias">${['L','M','M','J','V','S','D'].map((l,k)=>{const f=mas(lun,k),s=anotado(f);return `<div class="${s?'si':''} ${f===h?'hoy':''}"><i>${s?ico(ICON.ok):''}</i>${l}</div>`}).join('')}</div>
     ${ya?'<p>Hoy ya quedó al día. Nos vemos mañana.</p>':'<button class="btn" data-a="nada">Hoy no gasté nada</button>'}</section>`}
-   ${rel<0?'':`<section><div class="cab"><h2>Próximos pagos</h2><button class="link" data-a="ir" data-v="plan">Ver todos</button></div>${c.pend.length?c.pend.slice(0,4).map(x=>filaPago(x,d,rel)).join(''):fijos().length?'<p>Todo pagado este mes.</p>':'<p class="muted">Agrega arriendo, internet o tarjeta y se descuentan antes de decirte cuánto puedes gastar.</p><button class="btn line small" style="margin-top:12px" data-a="fijo">Agregar pago fijo</button>'}</section>`}
+   ${rel<0?'':`<section><div class="cab"><h2>Próximos pagos</h2><button class="link" data-a="ir" data-v="plan">Ver todos</button></div>${tMensual()}${c.pend.length?c.pend.slice(0,4).map(x=>filaPago(x,d,rel)).join(''):fijos().length?'<p>Todo pagado este mes.</p>':'<p class="muted">Agrega arriendo, internet o tarjeta y se descuentan antes de decirte cuánto puedes gastar.</p><button class="btn line small" style="margin-top:12px" data-a="fijo">Agregar pago fijo</button>'}</section>`}
    <section class="ancho"><div class="cab"><h2>Últimos movimientos</h2><button class="link" data-a="ir" data-v="mov">Ver todos</button></div>${movs.length?movs.map(([i,t])=>filaMov(i,t,1)).join(''):'<p class="muted">Lo que anotes con el botón + aparece aquí.</p>'}</section>
   </div>`;
 }
@@ -477,7 +480,7 @@ function vMov(){
 function vPlan(){
   const c=cuentas(),{d,rel}=c,queda=c.inc-c.exp-c.porPagar,pc=c.meta?Math.max(0,Math.min(100,queda/c.meta*100)):0;
   return `<section class="pagina"><h2>Plan</h2><p>Lo que decides una vez y la app usa todos los días.</p></section>
-  <div class="cuerpo c2"><section class="meta ancho"><div class="cab"><h2>Ahorro del mes</h2><button class="btn small" data-a="meta">${c.meta?'Cambiar meta':'Poner meta'}</button></div>
+  <div class="cuerpo c2">${fijos().length?`<section class="ancho">${tMensual()}</section>`:''}<section class="meta ancho"><div class="cab"><h2>Ahorro del mes</h2><button class="btn small" data-a="meta">${c.meta?'Cambiar meta':'Poner meta'}</button></div>
    ${c.meta?`<div class="num">${fmt(Math.max(0,Math.min(queda,c.meta)))} <span style="font-size:18px">de ${fmt(c.meta)}</span></div><div class="pista"><i style="width:${pc}%"></i></div><p>${!c.inc?'Anota tus ingresos para ver si alcanzas la meta.':queda>=c.meta?'Si solo gastas lo que la app te sugiere, cumples la meta.':`Te faltan ${fmt(c.meta-queda)} para cumplirla.`}</p>`:'<p>Define cuánto quieres guardar. Se aparta antes de calcular lo que puedes gastar.</p>'}</section>
    ${vCreditos()}
    <section><div class="cab"><h2>Pagos fijos</h2><button class="btn line small" data-a="fijo">Agregar</button></div>${fijos().filter(r=>!r.cuo).sort((a,b)=>a.day-b.day).map(r=>filaPago(r,d,rel)).join('')||'<p class="muted">Arriendo, internet, tarjeta: lo que se repite cada mes.</p>'}</section>
@@ -564,7 +567,7 @@ function abrirMov(o={}){
   hoja.showModal();if(!F.item)$('#monto').focus();
 }
 function abrirSimple(k,o,cred){
-  F={k,o};const c=o?.cat||(o?guess('expense',o.name):cred?'deudas':''),sel=`<div><label for="scat">Categoría</label><select id="scat"><option value="">Elige una</option>${CATS.expense.map(x=>`<option value="${x[0]}" ${x[0]===c?'selected':''}>${x[1]}</option>`).join('')}</select></div>`;
+  F={k,o,pagM:!!o?.cuo};const c=o?.cat||(o?guess('expense',o.name):cred?'deudas':''),sel=`<div><label for="scat">Categoría</label><select id="scat"><option value="">Elige una</option>${CATS.expense.map(x=>`<option value="${x[0]}" ${x[0]===c?'selected':''}>${x[1]}</option>`).join('')}</select></div>`;
   const nom=p=>`<div><label for="nombre">Nombre</label><input id="nombre" maxlength="60" autocomplete="off" placeholder="${p}" value="${esc(o?.name)}"></div>`;
   const v=(t,n)=>`<div><label for="monto">${t}</label><input id="monto" inputmode="numeric" autocomplete="off" placeholder="$0" value="${n?'$'+plata(Math.round(n)):''}"></div>`;
   hoja.innerHTML=`<form>${k==='meta'?cabH('Ahorro del mes')+v('¿Cuánto quieres guardar cada mes?',ajustes.savingGoal)
@@ -819,25 +822,36 @@ const AH={
 hoja.addEventListener('close',()=>{if(R){R=null}wl?.release?.();wl=null;window.speechSynthesis?.cancel()});
 document.addEventListener('change',e=>{if(e.target.id==='voz'){voz=e.target.checked;if(!voz)window.speechSynthesis?.cancel()}});
 /* ---------- Créditos a cuotas ---------- */
-// cuo = {tot, pag, at, mes}: pagadas al registrar el crédito; los pagos anotados después se suman solos.
+// cuo = {tot, pag, at, mes, ini}; ini es la fecha de la primera cuota.
+// pag: pagadas al registrar el crédito; los pagos anotados después se suman solos.
 const mismo=(r,i)=>i.fid===r.id||(!i.fid&&norm(i.name)===norm(r.name));
+const difMes=(f,n=new Date())=>(+f.slice(0,4)-n.getFullYear())*12+ +f.slice(5,7)-1-n.getMonth();
+// Cuotas cuya fecha ya pasó, según la primera cuota y el día de pago.
+function vencidas(ini,dia,tot,pagEste){
+  const n=new Date(),d=difMes(ini);if(d>0)return{n:0,este:false};
+  const este=pagEste||n.getDate()>Math.min(dia,dimF(n.getFullYear(),n.getMonth()));
+  return{n:Math.min(tot,-d+(este?1:0)),este:este&&-d<tot};
+}
 function cuotas(r){
   const c=r.cuo;if(!c)return null;let pag=c.pag;
   for(const k in meses)for(const i of meses[k].expense||[])if(i.at>c.at&&mismo(r,i))pag++;
-  pag=Math.min(pag,c.tot);const n=new Date(),k=llave(n.getFullYear(),n.getMonth()),hoyP=!!pagoDe(r,get(k),k),rest=c.tot-pag;
-  return{tot:c.tot,pag,rest,hoyP,fin:new Date(n.getFullYear(),n.getMonth()+rest-(hoyP?0:1),1)};
+  pag=Math.min(pag,c.tot);const n=new Date(),k=llave(n.getFullYear(),n.getMonth()),hoyP=!!pagoDe(r,get(k),k),rest=c.tot-pag,sal=Math.max(hoyP?1:0,c.ini?difMes(c.ini):0);
+  return{tot:c.tot,pag,rest,hoyP,sal,fin:new Date(n.getFullYear(),n.getMonth()+rest-1+sal,1)};
 }
 // Número de la cuota que se debe en ese mes, o 0 si el crédito ya no cobra.
-function nroCuota(r,y,m){const q=cuotas(r),n=new Date(),d=(y-n.getFullYear())*12+m-n.getMonth()-(q.hoyP?1:0);return d>=0&&d<q.rest?q.pag+d+1:0}
+function nroCuota(r,y,m){const q=cuotas(r),n=new Date(),d=(y-n.getFullYear())*12+m-n.getMonth()-q.sal;return d>=0&&d<q.rest?q.pag+d+1:0}
 const vence=(r,y=Y,m=M)=>!r.cuo||nroCuota(r,y,m)>0;
 const txtCuota=(r,y=Y,m=M)=>{if(!r.cuo)return'';const n=nroCuota(r,y,m);return n?`Cuota ${n} de ${r.cuo.tot}`:''};
 const pl=(n,a,b)=>`${n} ${n===1?a:b}`;
 function tCredito(r){
   const q=cuotas(r),d=get(),p=pagoDe(r,d),n=esc(r.name),v=num(r.amount),pc=q.pag/q.tot*100;
+  const ini=r.cuo.ini,ven=ini?vencidas(ini,r.day,q.tot,false).n:0;
   return `<div class="cred ${q.rest?'':'fin'}"><button class="cabc" data-a="fijo" data-id="${esc(r.id)}">${kw(q.rest?cat('expense',r.cat||'deudas')[3]:'estrella')}<span><b>${n}</b><span>${fmt(v)} al mes, día ${r.day}</span></span></button>
   <div class="num">${q.rest?`${q.rest===1?'Falta':'Faltan'} ${pl(q.rest,'cuota','cuotas')}`:'¡Terminaste de pagarlo!'}</div>
   <div class="${q.tot<=48?'cuos':'pista'}" role="img" aria-label="${q.pag} de ${q.tot} cuotas pagadas">${q.tot<=48?Array.from({length:q.tot},(_,i)=>`<i class="${i<q.pag?'si':''}"></i>`).join(''):`<i style="width:${pc}%;background:var(--tinta)"></i>`}</div>
   <p><b>${pl(q.pag,'pagada','pagadas')}</b> de ${q.tot}${q.rest?`. Te falta por pagar ${fmt(q.rest*v)} y terminas en ${q.fin.toLocaleDateString('es-CO',{month:'long',year:'numeric'})}.`:'. Una deuda menos.'}</p>
+  <p>${ini?`${difMes(ini)>0?'Empieza':'Primera cuota'} el ${dt(ini).toLocaleDateString('es-CO',{day:'numeric',month:'long',year:'numeric'})}.`:`<button class="link" data-a="fijo" data-id="${esc(r.id)}">Poner fecha de la primera cuota</button>`}</p>
+  ${ven>q.pag?`<p class="tarde">Según la fecha ya vencieron ${ven}. Revisa si falta marcar alguna.</p>`:''}
   ${p?`<p class="okc">${ico(ICON.ok)} ${MES[M]} ya está pagado</p>`:nroCuota(r,Y,M)?`<button class="btn small" data-a="pagar" data-id="${esc(r.id)}">Ya pagué la cuota ${nroCuota(r,Y,M)}</button>`:''}</div>`;
 }
 function vCreditos(){
@@ -846,7 +860,24 @@ function vCreditos(){
 }
 function formCuotas(o,on){
   const q=o?.cuo?cuotas(o):null,n=new Date(),k=llave(n.getFullYear(),n.getMonth()),p=o&&pagoDe(o,get(k),k),real=p&&!p.ext;
-  return `<div><label class="rep"><input type="checkbox" id="esCuo" ${on?'checked':''}>Es un crédito a cuotas</label><div id="cuoF" style="margin-top:8px" ${on?'':'hidden'}><div class="par"><div><label for="cTot">Cuotas en total</label><input id="cTot" type="number" min="1" max="480" inputmode="numeric" placeholder="24" value="${q?.tot??''}"></div><div><label for="cPag">Ya pagadas</label><input id="cPag" type="number" min="0" max="480" inputmode="numeric" placeholder="0" value="${q?.pag??''}"></div></div><p id="cRes" style="margin-top:8px;font-weight:600">${q?`Te faltan ${q.rest}`:''}</p>${real?'<p class="muted">Incluye en las pagadas la de este mes, que ya anotaste.</p>':`<label class="rep"><input type="checkbox" id="cMes" ${p?.ext?'checked':''}>Entre las pagadas ya está la de este mes</label>`}</div></div>`;
+  return `<div><label class="rep"><input type="checkbox" id="esCuo" ${on?'checked':''}>Es un crédito a cuotas</label><div id="cuoF" style="margin-top:8px" ${on?'':'hidden'}><div style="margin-bottom:12px"><label for="cIni">Fecha de la primera cuota</label><input id="cIni" type="date" value="${esc(o?.cuo?.ini)}"></div><div class="par"><div><label for="cTot">Cuotas en total</label><input id="cTot" type="number" min="1" max="480" inputmode="numeric" placeholder="24" value="${q?.tot??''}"></div><div><label for="cPag">Ya pagadas</label><input id="cPag" type="number" min="0" max="480" inputmode="numeric" placeholder="0" value="${q?.pag??''}"></div></div><p id="cRes" style="margin-top:8px;font-weight:600">${q?`Te faltan ${q.rest}`:''}</p>${real?'<p class="muted">Incluye en las pagadas la de este mes, que ya anotaste.</p>':`<label class="rep"><input type="checkbox" id="cMes" ${p?.ext?'checked':''}>Entre las pagadas ya está la de este mes</label>`}</div></div>`;
+}
+// Al poner la fecha y el total, propone cuántas van pagadas. Se puede corregir.
+function proponer(){
+  const ini=$('#cIni').value,tot=+$('#cTot').value;if(!ini||!tot||F.pagM)return;
+  const dia=+$('#diaP').value||+ini.slice(8),v=vencidas(ini,dia,tot,!$('#cMes'));
+  $('#cPag').value=v.n;if($('#cMes'))$('#cMes').checked=v.este;
+}
+function resCuotas(){const t=+$('#cTot').value,p=+$('#cPag').value;$('#cRes').textContent=t&&p<=t?`Te ${t-p===1?'falta':'faltan'} ${t-p}${F.pagM?'':'. Calculé las pagadas con la fecha; corrígelas si no es así.'}`:''}
+// Total de lo que se paga cada mes: pagos fijos y créditos.
+function mensual(){
+  const d=get(),n=new Date(),rel=(Y-n.getFullYear())*12+M-n.getMonth(),o={tot:0,pag:0,fijo:0,cred:0,sin:0,n:0};
+  for(const r of fijos()){const p=pagoDe(r,d);if(!p&&(rel<0||!vence(r)))continue;const v=num(p?p.amount:r.amount);o.n++;o.tot+=v;o[r.cuo?'cred':'fijo']+=v;if(p)o.pag+=v;else if(!v)o.sin++}
+  return o;
+}
+function tMensual(){
+  const o=mensual();if(!o.n)return'';const f=o.tot-o.pag;
+  return `<div class="mensu"><h2>Pagos de ${MES[M].toLowerCase()}</h2><div class="num">${fmt(o.tot)}</div><div class="pista"><i style="width:${o.tot?o.pag/o.tot*100:0}%"></i></div><div class="dosv"><p><b class="num">${fmt(f)}</b>Por pagar</p><p><b class="num">${fmt(o.pag)}</b>Ya pagado</p></div>${o.cred?`<p>${fmt(o.fijo)} en pagos fijos y ${fmt(o.cred)} en créditos.</p>`:''}${o.sin?`<p class="tarde">Falta ponerle el valor a ${pl(o.sin,'pago','pagos')}.</p>`:''}</div>`;
 }
 // Devuelve los datos de cuotas, null si no es crédito, o false si hay un error.
 function leerCuotas(o){
@@ -855,9 +886,10 @@ function leerCuotas(o){
   if(!(Number.isInteger(tot)&&tot>=1&&tot<=480))return error('Escribe cuántas cuotas son en total.'),false;
   if(!(Number.isInteger(pag)&&pag>=0&&pag<=tot))return error('Las cuotas pagadas no pueden ser más que el total.'),false;
   if(mes&&!pag)return error('Si ya pagaste la de este mes, las pagadas deben ser al menos 1.'),false;
+  const ini=$('#cIni').value;if(!ini)return error('Pon la fecha de la primera cuota.'),false;
   const q=o?.cuo?cuotas(o):null;
-  if(q&&q.pag===pag&&(!$('#cMes')||(o.cuo.mes===k)===!!mes))return{...o.cuo,tot};
-  return{tot,pag,at:Date.now(),mes};
+  if(q&&q.pag===pag&&(!$('#cMes')||(o.cuo.mes===k)===!!mes))return{...o.cuo,tot,ini};
+  return{tot,pag,at:Date.now(),mes,ini};
 }
 
 /* ---------- Agenda ---------- */
@@ -997,7 +1029,7 @@ document.addEventListener('input',e=>{
   if(id==='nombre'&&F?.k==='mov'&&!F.manual){F.cat=guess(F.t,e.target.value);$('#cats').innerHTML=catsHtml()}
   if(id==='fecha')marcaF();
   if(hoja.open&&$('#err'))$('#err').hidden=true;
-  if(id==='cTot'||id==='cPag'){const t=+$('#cTot').value,p=+$('#cPag').value;$('#cRes').textContent=t&&p<=t?`Te ${t-p===1?'falta':'faltan'} ${t-p}`:''}
+  if(id==='cPag')F.pagM=true;if(id==='cIni'&&e.target.value){$('#diaP').value=+e.target.value.slice(8)}if(['cIni','cTot','cPag','diaP'].includes(id)&&$('#cTot')){proponer();resCuotas()}
   if(id==='busca'){busca=e.target.value;$('#lista').innerHTML=listaMov()}
   if(id==='notas'){const k=llave(Y,M),v=e.target.value;meses[k]={...get(k),notes:v};clearTimeout(tn);tn=setTimeout(()=>{if(fb&&puede(k))escribir(fb.setDoc(refMes(k),{notes:v},{merge:true}))},700)}
 });
@@ -1049,7 +1081,7 @@ function ejemplo(){
     meses[llave(y,j)]={income:ok([it(1,'Quincena',1250000,'sueldo'),it(6,'Clases de salsa',r(420000),'clases'),it(16,'Quincena',1250000,'sueldo'),it(20,'Show de fin de semana',r(350000),'shows')]),
      expense:ok([it(1,'Arriendo',900000,'casa',{fid:'a'}),it(3,'Mercado',r(210000),'comida'),it(5,'Internet',85000,'cuentas',{fid:'b'}),it(8,'Entrenamiento',250000,'baile'),it(11,'Transporte',r(80000),'transporte'),it(14,'Cine',r(48000),'salidas'),it(17,'Mercado',r(190000),'comida'),it(21,'Maquillaje',r(76000),'compras'),it(Math.max(1,di-1),'Uber',18000,'transporte'),it(di,'Almuerzo',19000,'comida')]),notes:''};
   }
-  ajustes={savingGoal:300000,checkins:{},reminders:[{id:'a',name:'Arriendo',day:1,amount:900000,cat:'casa'},{id:'b',name:'Internet',day:5,amount:85000,cat:'cuentas'},{id:'c',name:'Crédito libre inversión',day:28,amount:180000,cat:'deudas',cuo:{tot:24,pag:9,at:Date.now(),mes:''}},{id:'e',name:'Computador',day:10,amount:145000,cat:'compras',cuo:{tot:12,pag:11,at:Date.now(),mes:llave(y,m)}},{id:'d',name:'Plan de celular',day:30,amount:45000,cat:'cuentas'}],budgetList:[{id:'1',name:'Comida',cat:'comida',limit:500000},{id:'2',name:'Salidas',cat:'salidas',limit:150000},{id:'3',name:'Transporte',cat:'transporte',limit:90000}]};
+  ajustes={savingGoal:300000,checkins:{},reminders:[{id:'a',name:'Arriendo',day:1,amount:900000,cat:'casa'},{id:'b',name:'Internet',day:5,amount:85000,cat:'cuentas'},{id:'c',name:'Crédito libre inversión',day:28,amount:180000,cat:'deudas',cuo:{tot:24,pag:9,at:Date.now(),mes:'',ini:iso(new Date(y,m-9,28))}},{id:'e',name:'Computador',day:10,amount:145000,cat:'compras',cuo:{tot:12,pag:11,at:Date.now(),mes:llave(y,m),ini:iso(new Date(y,m-10,10))}},{id:'d',name:'Plan de celular',day:30,amount:45000,cat:'cuentas'}],budgetList:[{id:'1',name:'Comida',cat:'comida',limit:500000},{id:'2',name:'Salidas',cat:'salidas',limit:150000},{id:'3',name:'Transporte',cat:'transporte',limit:90000}]};
   for(let k=0;k<5;k++)ajustes.checkins[mas(hoy(),-k)]=true;
   H={list:HAB0,ult:{unas:mas(hoy(),-15),cabello:mas(hoy(),-3)},ideas:[]};logs={};const E=(d,t,n,h,l,x)=>({id:uid(),t,n,f:mas(hoy(),d),h,l,x:'',av:[1440,120],...x});
   agenda=[E(-12,'medico','Control general','08:30','EPS'),E(-8,'laser','Láser piernas','15:00','Centro estético',{r:{n:4,u:'s',tot:8}}),E(2,'dientes','Limpieza dental','10:20','Consultorio'),E(4,'importante','Renovar pasaporte','','' ),E(4,'cumple','Cumpleaños de mamá','','',{r:{n:1,u:'a'}}),E(9,'medico','Dermatología','11:00','Clínica'),E(-3,'baile','Ensayo general','18:30','Academia')];
