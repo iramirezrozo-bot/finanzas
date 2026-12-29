@@ -155,7 +155,7 @@ nav .kw{width:32px;height:32px}
 nav button:not([aria-current=page]) .kw{opacity:.62}
 .redondo{width:48px;height:48px;border-radius:50%;background:#ffffff8c;padding:7px}
 .saludo{background:var(--lila);padding:14px var(--g) 0;display:grid;grid-template-columns:minmax(0,1fr) clamp(140px,38vw,290px);gap:4px 12px;align-items:end}
-.saludo h2{font-size:clamp(32px,8.6vw,60px)}
+.saludo h2{overflow-wrap:anywhere;font-size:clamp(32px,8.6vw,60px)}
 .saludo .tx{align-self:center;padding-bottom:18px}
 .saludo p{font-size:clamp(17px,2vw,21px);line-height:1.35;margin-top:10px;max-width:32ch}
 .saludo .av{font-weight:700;font-size:16px;margin-top:14px}
@@ -700,7 +700,7 @@ function tarjeta(h){
 const deHoy=()=>habs().filter(h=>toca(h)).sort((a,b)=>(b.meta>1)-(a.meta>1)||(a.horas?.[0]||'99').localeCompare(b.horas?.[0]||'99'));
 function vDia(){
   const l=deHoy(),n=l.filter(h=>listo(h)).length,p=l.length?n/l.length:0,hr=new Date().getHours(),c=(()=>{const a=[M,Y],d=new Date();M=d.getMonth();Y=d.getFullYear();const x=cuentas();[M,Y]=a;return x})();
-  const nom=(usuario?usuario.displayName||'':'Andre').trim().split(' ')[0],ks=['unas','cabello'];
+  const nom=ajustes.apodo||(usuario?usuario.displayName||'':'Andre').trim().split(' ')[0],ks=['unas','cabello'];
   return `<section class="saludo"><div class="tx"><h2>${hr<12?'Buenos días':hr<19?'Buenas tardes':'Buenas noches'}${nom?', '+esc(nom):''}</h2><p>${FRASES[Math.floor(dt(hoy())/864e5)%FRASES.length]}</p><p class="av">${!l.length?'Hoy es día libre':n===l.length?'Todo listo por hoy. ¡A bailar!':`${n} de ${l.length} listas hoy`}</p></div>${nube(p)}</section>
   <svg class="piso" viewBox="0 0 400 74" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22Q100 0 200 20T400 16V74H0z" fill="#FFC6DB"/><path d="M0 46Q100 62 200 44T400 48V74H0z" fill="#FCF9FF"/></svg>
   <div class="cuerpo" style="padding-top:14px"><section><div class="cab"><h2>Para hoy</h2><button class="link" data-a="ir" data-v="hab">Mi semana</button></div><div class="habs">${l.map(tarjeta).join('')}</div></section>
@@ -748,6 +748,7 @@ function guardarHab(){
   if(F.k==='idea'){let u;try{u=new URL($('#url').value.trim());if(!/^https?:$/.test(u.protocol))throw 0}catch{return error('Pega el enlace completo, empezando por https://'),true}
     if(guardaH({ideas:[{name:$('#nombre').value.trim()||'Idea guardada',url:u.href},...(H.ideas||[])]}))fin('Idea guardada');return true}
   if(F.k==='cita'){guardarCita();return true}
+  if(F.k==='aj'){const a=$('#apodo').value.trim();if(ajustar({apodo:a}))fin(a?`Listo, ${a}`:'Vuelvo a usar tu nombre de Google');return true}
   if(F.k==='pers'){invitar();return true}
   if(F.k!=='hab')return false;
   const name=$('#nombre').value.trim(),n=+$('#cadaN').value,meta=+$('#metaN').value,o=F.o;
@@ -790,7 +791,7 @@ function revisar(){
 setInterval(revisar,30000);
 function ajustesH(){
   F={k:'aj'};const p='Notification'in window?Notification.permission:'no',on=activos();
-  hoja.innerHTML=`<form>${cabH('Ajustes')}<div class="rut" style="background:var(--sol)">${kw('campana')}<div><b>Avisos en este dispositivo</b><span>${on?'Activos mientras la app esté abierta.':p==='denied'?'Están bloqueados. Permítelos en los ajustes del navegador.':p==='no'?'Este navegador no los permite aquí. Instala la app en tu pantalla de inicio.':'Te recuerdan tus hábitos, citas y pagos mientras la app esté abierta.'}</span></div>${p==='denied'||p==='no'?'':`<div class="acc"><button type="button" class="btn small" data-a="avisos">${on?'Apagar avisos':'Activar avisos'}</button></div>`}</div>
+  hoja.innerHTML=`<form>${cabH('Ajustes')}<div><label for="apodo">¿Cómo quieres que te diga?</label><div style="display:flex;gap:8px"><input id="apodo" maxlength="24" autocomplete="off" placeholder="${esc((usuario?.displayName||'').trim().split(' ')[0]||'Tu nombre o apodo')}" value="${esc(ajustes.apodo)}"><button class="btn small" type="submit">Guardar</button></div></div><div class="rut" style="background:var(--sol)">${kw('campana')}<div><b>Avisos en este dispositivo</b><span>${on?'Activos mientras la app esté abierta.':p==='denied'?'Están bloqueados. Permítelos en los ajustes del navegador.':p==='no'?'Este navegador no los permite aquí. Instala la app en tu pantalla de inicio.':'Te recuerdan tus hábitos, citas y pagos mientras la app esté abierta.'}</span></div>${p==='denied'||p==='no'?'':`<div class="acc"><button type="button" class="btn small" data-a="avisos">${on?'Apagar avisos':'Activar avisos'}</button></div>`}</div>
   <p>Con la app cerrada, los recordatorios te llegan por Google Calendar: abre un hábito o una cita y toca el enlace para agregarlo.</p>
   <div style="padding-bottom:22px">${usuario?`${rol==='raiz'&&ajustesListos?'<div class="rut" style="background:var(--menta);margin-bottom:18px">'+kw('corazon')+'<div><b>Compartir la app</b><span>Cada persona tiene sus propios datos.</span></div><div class="acc"><button type="button" class="btn small" data-a="personas">Personas con acceso</button></div></div>':''}<p class="muted">Entraste como ${esc(usuario.email)}</p><button type="button" class="btn line small" style="margin-top:10px" data-a="salir">Cerrar sesión</button>`:'<p class="muted">Estás en el modo de ejemplo.</p>'}</div></form>`;hoja.showModal();
 }
