@@ -379,7 +379,9 @@ const pagoDe=(r,d,k=llave(Y,M))=>d.expense.find(i=>i.fid===r.id)||d.expense.find
 /* ---------- Guardado ---------- */
 let fb=null;
 function escribir(p){if(p)p.catch(e=>{console.error(e);aviso('No se pudo guardar en la nube. Revisa la conexión y vuelve a intentarlo.')})}
-const refMes=k=>fb.doc(fb.db,'finanzas',k);
+// La dueña usa las rutas originales; cada persona invitada tiene su propio espacio en usuarios/{uid}.
+let base='',rol='';
+const refMes=k=>fb.doc(fb.db,base+'finanzas',k),refAj=()=>fb.doc(fb.db,base+'settings','global');
 function agregar(tipo,item){
   const k=llaveDe(item.date);
   meses[k]={...get(k),[tipo]:[...get(k)[tipo],item]};
@@ -401,7 +403,7 @@ function lista(k,tipo,l){
 function ajustar(p){
   if((p.reminders||p.budgetList)&&!DEMO&&!ajustesListos){toast('Espera a que carguen tus datos e inténtalo de nuevo.');return false}
   ajustes={...ajustes,...p,checkins:{...ajustes.checkins,...p.checkins}};
-  if(fb)escribir(fb.setDoc(fb.doc(fb.db,'settings','global'),p,{merge:true}));
+  if(fb)escribir(fb.setDoc(refAj(),p,{merge:true}));
   return true;
 }
 function marcarDia(){if(!ajustes.checkins?.[hoy()])ajustar({checkins:{[hoy()]:true}})}
@@ -663,7 +665,7 @@ const val=(id,f=hoy())=>num(logs[llaveDe(f)]?.d?.[f]?.[id]);
 const listo=(h,f=hoy())=>val(h.id,f)>=(h.meta||1);
 const prox=h=>H.ult?.[h.id]?mas(H.ult[h.id],h.n):hoy();
 const toca=(h,f=hoy())=>h.f==='sem'?h.dias.includes(dt(f).getDay()):h.f==='cada'?listo(h,f)||(f>=hoy()&&prox(h)<=f):true;
-const refH=k=>fb.doc(fb.db,'habitos',k);
+const refH=k=>fb.doc(fb.db,base+'habitos',k);
 function anotar(h,v,f=hoy()){
   const k=llaveDe(f),l=logs[k]||{d:{}};
   logs[k]={d:{...l.d,[f]:{...l.d?.[f],[h.id]:v}}};
@@ -746,6 +748,7 @@ function guardarHab(){
   if(F.k==='idea'){let u;try{u=new URL($('#url').value.trim());if(!/^https?:$/.test(u.protocol))throw 0}catch{return error('Pega el enlace completo, empezando por https://'),true}
     if(guardaH({ideas:[{name:$('#nombre').value.trim()||'Idea guardada',url:u.href},...(H.ideas||[])]}))fin('Idea guardada');return true}
   if(F.k==='cita'){guardarCita();return true}
+  if(F.k==='pers'){invitar();return true}
   if(F.k!=='hab')return false;
   const name=$('#nombre').value.trim(),n=+$('#cadaN').value,meta=+$('#metaN').value,o=F.o;
   if(!name)return error('Escribe el nombre del hábito.'),true;
@@ -789,7 +792,25 @@ function ajustesH(){
   F={k:'aj'};const p='Notification'in window?Notification.permission:'no',on=activos();
   hoja.innerHTML=`<form>${cabH('Ajustes')}<div class="rut" style="background:var(--sol)">${kw('campana')}<div><b>Avisos en este dispositivo</b><span>${on?'Activos mientras la app esté abierta.':p==='denied'?'Están bloqueados. Permítelos en los ajustes del navegador.':p==='no'?'Este navegador no los permite aquí. Instala la app en tu pantalla de inicio.':'Te recuerdan tus hábitos, citas y pagos mientras la app esté abierta.'}</span></div>${p==='denied'||p==='no'?'':`<div class="acc"><button type="button" class="btn small" data-a="avisos">${on?'Apagar avisos':'Activar avisos'}</button></div>`}</div>
   <p>Con la app cerrada, los recordatorios te llegan por Google Calendar: abre un hábito o una cita y toca el enlace para agregarlo.</p>
-  <div style="padding-bottom:22px">${usuario?`<p class="muted">Entraste como ${esc(usuario.email)}</p><button type="button" class="btn line small" style="margin-top:10px" data-a="salir">Cerrar sesión</button>`:'<p class="muted">Estás en el modo de ejemplo.</p>'}</div></form>`;hoja.showModal();
+  <div style="padding-bottom:22px">${usuario?`${rol==='raiz'&&ajustesListos?'<div class="rut" style="background:var(--menta);margin-bottom:18px">'+kw('corazon')+'<div><b>Compartir la app</b><span>Cada persona tiene sus propios datos.</span></div><div class="acc"><button type="button" class="btn small" data-a="personas">Personas con acceso</button></div></div>':''}<p class="muted">Entraste como ${esc(usuario.email)}</p><button type="button" class="btn line small" style="margin-top:10px" data-a="salir">Cerrar sesión</button>`:'<p class="muted">Estás en el modo de ejemplo.</p>'}</div></form>`;hoja.showModal();
+}
+async function personas(){
+  F={k:'pers'};if(hoja.open)hoja.close();
+  hoja.innerHTML=`<form>${cabH('Personas con acceso')}<div><label for="correo">Correo de Google</label><input id="correo" type="email" inputmode="email" autocomplete="off" autocapitalize="off" placeholder="nombre@gmail.com"></div><p class="muted">Entra con su cuenta y empieza en blanco. No ve tus datos y tú no ves los suyos en la app.</p><p class="err" id="err" role="alert" hidden></p><div id="lisP"><p class="muted">Cargando…</p></div><div class="pie"><button type="button" class="btn line" data-a="copiaLink">Copiar enlace</button><button class="btn" type="submit">Dar acceso</button></div></form>`;
+  hoja.showModal();listaP();
+}
+async function listaP(){
+  try{const l=[];(await fb.getDocs(fb.collection(fb.db,'invitados'))).forEach(d=>l.push(d.id));
+    if($('#lisP'))$('#lisP').innerHTML=l.sort().map(c=>`<div class="guard"><span style="flex:1;font-weight:600;overflow-wrap:anywhere">${esc(c)}</span><button type="button" class="btn line small" data-a="quitaP" data-v="${esc(c)}">Quitar</button></div>`).join('')||'<p class="muted">Todavía no has invitado a nadie.</p>'}
+  catch(e){console.error(e);if($('#lisP'))$('#lisP').innerHTML='<p class="err">No pude cargar la lista. Revisa el internet.</p>'}
+}
+async function invitar(){
+  const c=$('#correo').value.trim().toLowerCase();
+  if(!/^[^\s@\/]+@[^\s@\/]+\.[^\s@\/]+$/.test(c))return error('Escribe un correo completo.');
+  if(c===usuario.email.toLowerCase())return error('Ese es tu correo. Tú ya tienes acceso.');
+  if(!navigator.onLine)return error('Necesitas internet para dar acceso.');
+  try{await fb.setDoc(fb.doc(fb.db,'invitados',c),{at:Date.now()});if($('#correo'))$('#correo').value='';toast(`${c} ya puede entrar`);listaP()}
+  catch(e){console.error(e);error('No se pudo dar acceso. Revisa que hayas publicado las reglas nuevas.')}
 }
 const uno=b=>habs().find(h=>h.id===b.dataset.id);
 const AH={
@@ -810,11 +831,14 @@ const AH={
   menu(b){if(vista==='ag')return A.cita(b);if(MON.includes(vista))return abrirMov({t:'expense'});F={k:'menu'};hoja.innerHTML=`<form>${cabH('¿Qué quieres anotar?')}<div class="menu">${[['nuevo','expense','compras','Un gasto','#FFC6DB'],['nuevo','income','moneda','Un ingreso','#B9EBD0'],['cita','','calendario','Una cita','#BDE0FF'],['fijo','','tarjeta','Pago fijo o crédito','#FFD0B5'],['habito','','estrella','Un hábito nuevo','#FFE79A'],['guardarIdea','','bombillo','Una idea','#DCCFFF']].map(x=>`<button type="button" style="background:${x[4]}" data-a="desde" data-v="${x[0]}" data-t="${x[1]}">${kw(x[2])}${x[3]}</button>`).join('')}</div></form>`;hoja.showModal()},
   desde(b){hoja.close();A[b.dataset.v](b)},
   ajustes(){ajustesH()},
+  personas(){personas()},
+  async quitaP(b){if(b.dataset.ok){try{await fb.deleteDoc(fb.doc(fb.db,'invitados',b.dataset.v));toast(`${b.dataset.v} ya no tiene acceso`)}catch(e){console.error(e);error('No se pudo quitar el acceso.')}return listaP()}b.dataset.ok=1;b.textContent='¿Seguro? Quitar'},
+  async copiaLink(b){try{await navigator.clipboard.writeText(location.origin+location.pathname);b.textContent='Enlace copiado'}catch{error('Copia el enlace desde la barra del navegador.')}},
   async avisos(){if(activos())ls('avisos',false);else{ls('avisos',true);const p=await Notification.requestPermission();if(p==='granted')notifica('Avisos activos','Te escribo cuando sea hora de consentirte.','hola')}hoja.close();ajustesH()},
   async entrar(){
     const e=$('#errE');e.textContent='';
     if(!au){e.textContent='Aún estoy conectando. Espera un momento e inténtalo de nuevo.';return}
-    try{await au.signInWithPopup(au.auth,new au.GoogleAuthProvider())}
+    try{const g=new au.GoogleAuthProvider();g.setCustomParameters({prompt:'select_account'});await au.signInWithPopup(au.auth,g)}
     catch(x){console.error(x);const h=location.hostname;e.textContent={'auth/operation-not-allowed':'Falta activar Google en Firebase: Authentication, Método de acceso.','auth/configuration-not-found':'Falta activar Authentication en Firebase.','auth/unauthorized-domain':`Agrega ${h||'este dominio'} a los dominios autorizados de Firebase Authentication.`,'auth/operation-not-supported-in-this-environment':'Google solo funciona desde el enlace publicado, no abriendo el archivo del computador.','auth/popup-blocked':'El navegador bloqueó la ventana de Google. Permítela e inténtalo de nuevo.','auth/popup-closed-by-user':'','auth/cancelled-popup-request':''}[x.code]??'No se pudo entrar. Revisa el internet e inténtalo de nuevo.'}
   },
   async salir(){if(!navigator.onLine)return toast('Conéctate a internet para cerrar sesión sin perder cambios.');try{await fb.waitForPendingWrites(fb.db);await au.signOut(au.auth);await fb.terminate(fb.db);await fb.clearIndexedDbPersistence(fb.db)}catch(e){console.error(e)}location.reload()}
@@ -1052,19 +1076,24 @@ function suscribir(y){
 }
 let rp;const repintar=()=>{clearTimeout(rp);rp=setTimeout(pintar,40)};
 let espera;
-function fallo(e){console.error(e);clearTimeout(espera);aviso(e?.code==='permission-denied'?'Esta cuenta de Google no tiene permiso para ver los datos. Revisa el correo en las reglas de Firestore.':'No pude conectar con tus datos. Revisa el internet.',true);$('#aviso').dataset.red=1}
+function fallo(e){console.error(e);if(e?.code==='permission-denied'&&usuario)ls('rol_'+usuario.uid,'');clearTimeout(espera);aviso(e?.code==='permission-denied'?`${usuario?.email||'Esta cuenta'} no tiene acceso. Pide que te agreguen, o cierra sesión en la campanita y entra con otra cuenta.`:'No pude conectar con tus datos. Revisa el internet.',true);$('#aviso').dataset.red=1}
 async function conectar(){
   try{
     const u='https://www.gstatic.com/firebasejs/10.12.0/';
     const[a,f,g]=await Promise.all(['app','firestore','auth'].map(x=>import(u+`firebase-${x}.js`)));
     const app=a.initializeApp(firebaseConfig);
     au={...g,auth:g.getAuth(app)};
-    g.onAuthStateChanged(au.auth,us=>{
+    g.onAuthStateChanged(au.auth,async us=>{
       if(DEMO||!us||usuario)return;
       usuario=us;espera=setTimeout(fallo,9000);
       fb={...f,db:f.initializeFirestore(app,{localCache:f.persistentLocalCache({tabManager:f.persistentMultipleTabManager()})})};
       const oir=(ref,fn)=>fb.onSnapshot(ref,{includeMetadataChanges:true},s=>{fn(s,!s.metadata.fromCache);repintar()},fallo);
-      oir(fb.doc(fb.db,'settings','global'),(s,n)=>{if(n)ajustesListos=true;if(s.exists())ajustes=s.data();for(const x of ajustes.reminders||[])if(x.cuo)for(let y=new Date(x.cuo.at).getFullYear();y<=new Date().getFullYear();y++)suscribir(y)});
+      // ¿Es una persona invitada? Se guarda en el dispositivo para poder abrir sin internet.
+      rol=ls('rol_'+us.uid)||'';
+      if(!rol){try{rol=(await fb.getDoc(fb.doc(fb.db,'invitados',us.email.toLowerCase()))).exists()?'inv':'raiz';if(rol==='inv')ls('rol_'+us.uid,'inv')}catch(e){return fallo(e)}}
+      if(DEMO)return;
+      base=rol==='inv'?`usuarios/${us.uid}/`:'';
+      oir(refAj(),(s,n)=>{if(n){ajustesListos=true;if(!base)ls('rol_'+us.uid,'raiz')}if(s.exists())ajustes=s.data();for(const x of ajustes.reminders||[])if(x.cuo)for(let y=new Date(x.cuo.at).getFullYear();y<=new Date().getFullYear();y++)suscribir(y)});
       oir(refH('config'),(s,n)=>{if(n)habListo=true;if(s.exists())H=s.data()});
       oir(refH('agenda'),(s,n)=>{if(n)agListo=true;if(s.exists())agenda=s.data().ev||[]});
       const n=new Date();for(const k of[0,1,2].map(i=>{const d=new Date(n.getFullYear(),n.getMonth()-i,1);return llave(d.getFullYear(),d.getMonth())}))oir(refH(k),s=>{if(s.exists())logs[k]=s.data()});
