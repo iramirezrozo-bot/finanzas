@@ -535,6 +535,7 @@ function ondas(){
   s.setAttribute('height',y+12);s.innerHTML=o;
 }
 function pintar(){
+  guardarPlan();
   $('#mes').textContent=`${MES[M]} ${Y}`;
   const fuera=!DEMO&&!usuario&&vista!=='x',din=MON.includes(vista);
   document.body.classList.toggle('fuera',fuera);const cal=din||vista==='ag',gr=vista==='ideas'?'hab':din?'din':vista;$('#mesNav').hidden=!cal;$('#aj').hidden=cal;$('#aj').innerHTML=kw('campana');
@@ -817,22 +818,73 @@ setInterval(rTic,250);
 /* ---------- Avisos con la app abierta ---------- */
 const ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage[k]||'null');localStorage[k]=JSON.stringify(v)}catch{return null}};
 let sw=null;if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').then(r=>sw=r).catch(console.error);
+/* ---------- Notificaciones ---------- */
+// La app prepara los avisos de 14 días en avisos/{uid}; el script de Google los envía aunque la app esté cerrada.
+const VAPID='BEFKiji085rS8guE98IGIQ7Nt-JON00DBhYvuQTKdY3h8tGKmIMCq3khc-zZshR99iMAtfJ23cj2Ny4qV_N8Tqs';
+let appFb=null,hayPush=false,planG='',tPlan,pruebaT=0;
+const refAv=()=>fb.doc(fb.db,'avisos',usuario.uid);
+const aparato=()=>{let d=ls('aparato');if(!d){d='d'+uid();ls('aparato',d)}return d};
+const esIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const instalada=()=>matchMedia('(display-mode:standalone)').matches||navigator.standalone===true;
+function planear(){
+  const ya=Date.now(),l=[],h0=hoy(),mete=(f,h,id,t,b,u)=>{const d=dt(f);d.setHours(+h.slice(0,2),+h.slice(3));const x=+d;if(x>ya-6e5&&x<ya+14*864e5)l.push({t:x,i:id+f+h,a:t,b,u})};
+  for(let i=0;i<14;i++){
+    const f=mas(h0,i),y=+f.slice(0,4),m=+f.slice(5,7)-1,dia=+f.slice(8);
+    for(const h of habs()){
+      if(h.f==='cada'){if(listo(h)&&!i)continue;const n=Math.round((dt(f)-dt(prox(h)))/864e5);if(![0,2,5,9].includes(n))continue}
+      else if(!toca(h,f)||(!i&&listo(h)))continue;
+      for(const t of h.horas||[])mete(f,t,h.id,h.name,h.id==='casa'?casa()[dt(f).getDay()]:h.meta>1?i?'Un poquito más y cumples la meta de hoy.':`Vas ${val(h.id)} de ${h.meta}. ¡Uno más!`:h.idea?'Tengo una idea para ti en la app.':'Es tu momento.','hoy');
+    }
+    const k=llave(y,m),man=mas(f,1),my=+man.slice(0,4),mm=+man.slice(5,7)-1;
+    for(const r of fijos()){
+      const v=num(r.amount)?fmt(r.amount):'Recuerda pagarlo',tx=(a,b)=>[txtCuota(r,a,b),v].filter(Boolean).join(', ');
+      if(Math.min(r.day,dimF(y,m))===dia&&!pagoDe(r,get(k),k)&&vence(r,y,m))mete(f,'09:00','p'+r.id,'Hoy vence '+r.name,tx(y,m),'din');
+      if(Math.min(r.day,dimF(my,mm))===+man.slice(8)&&!pagoDe(r,get(llave(my,mm)),llave(my,mm))&&vence(r,my,mm))mete(f,'18:00','q'+r.id,'Mañana vence '+r.name,tx(my,mm),'din');
+    }
+    if(dt(f).getDay()===1)mete(f,'12:00','ideas','Ideas nuevas para tu semana','Uñas, cabello, looks y más te esperan.','ideas');
+    if(i===13)mete(f,'10:00','vuelve','Tu nube te extraña','Entra un momentico para seguir con tus avisos.','hoy');
+  }
+  for(const c of agenda)for(const{f}of ocurre(c,h0,mas(h0,22)))for(const m of c.av||[]){
+    const d=dt(f),h=c.h||'09:00';d.setHours(+h.slice(0,2),+h.slice(3));const x=d-m*6e4;if(x<=ya-6e5||x>=ya+14*864e5)continue;
+    const n=Math.round((dt(f)-dt(iso(new Date(x))))/864e5),cu=n===0?'Hoy':n===1?'Mañana':`En ${n} días`;
+    l.push({t:x,i:'c'+c.id+f+m,a:c.n,b:[cu,c.h?hora(c.h):'',c.l].filter(Boolean).join(', '),u:'ag'});
+  }
+  if(pruebaT>ya-6e5)l.push({t:pruebaT,i:'prueba'+pruebaT,a:'¡Funcionan tus avisos!',b:'Así te voy a acompañar, aunque la app esté cerrada.',u:'hoy'});
+  return l.sort((a,b)=>a.t-b.t).slice(0,400);
+}
+function guardarPlan(ya){
+  clearTimeout(tPlan);if(!fb||!usuario||!hayPush||!ajustesListos||!habListo||!agListo)return;
+  const va=()=>{const p=JSON.stringify(planear());if(p===planG)return;planG=p;fb.setDoc(refAv(),{plan:p,correo:usuario.email.toLowerCase(),raiz:!base},{merge:true}).catch(e=>{planG='';console.error(e)})};
+  ya?va():tPlan=setTimeout(va,4000);
+}
+async function registrarPush(){
+  const m=await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging.js');
+  if(!await m.isSupported())throw new Error('no-soportado');
+  const reg=await navigator.serviceWorker.ready;
+  const tk=await m.getToken(m.getMessaging(appFb),{serviceWorkerRegistration:reg,...(VAPID?{vapidKey:VAPID}:{})});
+  if(!tk)throw new Error('sin-token');
+  await fb.setDoc(refAv(),{tokens:{[aparato()]:tk},correo:usuario.email.toLowerCase(),raiz:!base},{merge:true});
+  ls('push',usuario.uid);hayPush=true;guardarPlan(true);
+}
+async function quitarPush(){ls('push','');if(fb&&usuario)try{await fb.setDoc(refAv(),{tokens:{[aparato()]:fb.deleteField()}},{merge:true})}catch(e){console.error(e)}}
+const conPush=()=>!!usuario&&ls('push')===usuario.uid&&activos();
+async function iniciarPush(){
+  try{hayPush=(await fb.getDoc(refAv())).exists();if(conPush())await registrarPush();else guardarPlan()}catch(e){console.error(e)}
+}
 const activos=()=>'Notification'in window&&Notification.permission==='granted'&&ls('avisos')!==false;
 function notifica(t,b,tag){const o={body:b,tag,icon:'icono-192.png'};try{sw?sw.showNotification(t,o):new Notification(t,o)}catch(e){console.error(e)}}
+// Sin envío desde la nube, avisa mientras la app esté abierta.
 function revisar(){
-  if(!activos()||(!usuario&&!DEMO))return;
-  const n=new Date(),ya=n.getHours()*60+n.getMinutes(),d=hoy();let e=ls('enviados');if(e?.d!==d)e={d,l:(e?.l||[]).filter(x=>x[0]==='c').slice(-60)};
-  const va=(t,id,ti,b)=>{const m=+t.slice(0,2)*60+ +t.slice(3);if(ya>=m&&ya<m+10&&!e.l.includes(id)){e.l.push(id);notifica(ti,b,id)}};
-  for(const h of habs())if(toca(h)&&!listo(h))for(const t of h.horas||[])va(t,h.id+t,h.name,h.id==='casa'?casa()[n.getDay()]:h.meta>1?`Vas ${val(h.id)} de ${h.meta}. ¡Uno más!`:h.idea?'Mira la idea de la semana: '+idea(h.idea):'Es tu momento.');
-  for(const r of fijos())if(r.day===n.getDate()&&!pagoDe(r,get(llaveDe(d)),llaveDe(d))&&vence(r,n.getFullYear(),n.getMonth()))va('09:00','p'+r.id,'Hoy vence '+r.name,[txtCuota(r,n.getFullYear(),n.getMonth()),num(r.amount)?fmt(r.amount):'Recuerda pagarlo'].filter(Boolean).join(', '));
-  if(n.getDay()===1)va('12:00','ideas','Ideas nuevas para tu semana',`Uñas: ${idea('unas')}`);
-  avisosCitas(e);ls('enviados',e);
+  if(!activos()||conPush()||(!usuario&&!DEMO))return;
+  const n=Date.now(),e=ls('avisados')||[];
+  for(const x of planear())if(x.t<=n&&!e.includes(x.i)){e.push(x.i);notifica(x.a,x.b,x.i)}
+  ls('avisados',e.slice(-80));
 }
 setInterval(revisar,30000);
 function ajustesH(){
   F={k:'aj'};const p='Notification'in window?Notification.permission:'no',on=activos();
-  hoja.innerHTML=`<form>${cabH('Ajustes')}<div><label for="apodo">¿Cómo quieres que te diga?</label><div style="display:flex;gap:8px"><input id="apodo" maxlength="24" autocomplete="off" placeholder="${esc((usuario?.displayName||'').trim().split(' ')[0]||'Tu nombre o apodo')}" value="${esc(ajustes.apodo)}"><button class="btn small" type="submit">Guardar</button></div></div><div class="rut" style="background:var(--sol)">${kw('campana')}<div><b>Avisos en este dispositivo</b><span>${on?'Activos mientras la app esté abierta.':p==='denied'?'Están bloqueados. Permítelos en los ajustes del navegador.':p==='no'?'Este navegador no los permite aquí. Instala la app en tu pantalla de inicio.':'Te recuerdan tus hábitos, citas y pagos mientras la app esté abierta.'}</span></div>${p==='denied'||p==='no'?'':`<div class="acc"><button type="button" class="btn small" data-a="avisos">${on?'Apagar avisos':'Activar avisos'}</button></div>`}</div>
-  <p>Con la app cerrada, los recordatorios te llegan por Google Calendar: abre un hábito o una cita y toca el enlace para agregarlo.</p>
+  hoja.innerHTML=`<form>${cabH('Ajustes')}<div><label for="apodo">¿Cómo quieres que te diga?</label><div style="display:flex;gap:8px"><input id="apodo" maxlength="24" autocomplete="off" placeholder="${esc((usuario?.displayName||'').trim().split(' ')[0]||'Tu nombre o apodo')}" value="${esc(ajustes.apodo)}"><button class="btn small" type="submit">Guardar</button></div></div><div class="rut" style="background:var(--sol)">${kw('campana')}<div><b>Avisos en este dispositivo</b><span>${on&&conPush()?'Activos. Te llegan aunque la app esté cerrada.':on?'Activos solo mientras la app esté abierta.':p==='denied'?'Están bloqueados. Permítelos en los ajustes de tu celular o navegador.':p==='no'?esIOS()&&!instalada()?'En iPhone, primero toca Compartir y Agregar a inicio. Luego abre la app desde ese icono y actívalos aquí.':'Este navegador no permite avisos. Prueba con Chrome.':'Agua, hábitos, citas y pagos, a la hora que elegiste.'}</span></div>${p==='denied'||p==='no'?'':`<div class="acc"><button type="button" class="btn small" data-a="avisos">${on&&(conPush()||!usuario)?'Apagar avisos':'Activar avisos'}</button>${on&&conPush()?'<button type="button" class="btn soft small" data-a="prueba">Enviar prueba</button>':''}</div>`}</div>
+  
   <div style="padding-bottom:22px">${usuario?`${rol==='raiz'&&ajustesListos?'<div class="rut" style="background:var(--menta);margin-bottom:18px">'+kw('corazon')+'<div><b>Compartir la app</b><span>Cada persona tiene sus propios datos.</span></div><div class="acc"><button type="button" class="btn small" data-a="personas">Personas con acceso</button></div></div>':''}<p class="muted">Entraste como ${esc(usuario.email)}</p><button type="button" class="btn line small" style="margin-top:10px" data-a="salir">Cerrar sesión</button>`:'<p class="muted">Estás en el modo de ejemplo.</p>'}</div></form>`;hoja.showModal();
 }
 async function personas(){
@@ -853,6 +905,8 @@ async function invitar(){
   try{await fb.setDoc(fb.doc(fb.db,'invitados',c),{at:Date.now()});if($('#correo'))$('#correo').value='';toast(`${c} ya puede entrar`);listaP()}
   catch(e){console.error(e);error('No se pudo dar acceso. Revisa que hayas publicado las reglas nuevas.')}
 }
+const irHash=()=>{const v=location.hash.slice(1);if(['hoy','ag','din','ideas','hab'].includes(v)){vista=v;history.replaceState(null,'',location.pathname+location.search)}};
+navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.ir){vista=e.data.ir;pintar();scrollTo(0,0)}});
 const uno=b=>habs().find(h=>h.id===b.dataset.id);
 const AH={
   vaso(b){const h=uno(b),v=+b.dataset.v;anotar(h,val(h.id)===v?v-1:v);pintar();const x=val(h.id);if(x!==v)return;const td=deHoy().every(y=>listo(y));if(td)felicita('dia','Completaste todos tus hábitos de hoy.');else felicita('habito',x>=h.meta?`${h.name}: meta de hoy cumplida.`:`${h.name}: vas ${x} de ${h.meta}.`)},
@@ -876,14 +930,20 @@ const AH={
   personas(){personas()},
   async quitaP(b){if(b.dataset.ok){try{await fb.deleteDoc(fb.doc(fb.db,'invitados',b.dataset.v));toast(`${b.dataset.v} ya no tiene acceso`)}catch(e){console.error(e);error('No se pudo quitar el acceso.')}return listaP()}b.dataset.ok=1;b.textContent='¿Seguro? Quitar'},
   async copiaLink(b){try{await navigator.clipboard.writeText(location.origin+location.pathname);b.textContent='Enlace copiado'}catch{error('Copia el enlace desde la barra del navegador.')}},
-  async avisos(){if(activos())ls('avisos',false);else{ls('avisos',true);const p=await Notification.requestPermission();if(p==='granted')notifica('Avisos activos','Te escribo cuando sea hora de consentirte.','hola')}hoja.close();ajustesH()},
+  async avisos(b){
+    if(activos()&&(conPush()||!usuario)){ls('avisos',false);await quitarPush();hoja.close();ajustesH();return}
+    const p=await Notification.requestPermission();if(p!=='granted'){hoja.close();return ajustesH()}
+    ls('avisos',true);
+    if(usuario){b.disabled=true;b.textContent='Activando…';try{await registrarPush();toast('Avisos activos en este dispositivo')}catch(e){console.error(e);toast(e?.code==='permission-denied'?'Falta publicar la regla de avisos en Firestore.':'No pude activar los avisos con la app cerrada. Revisa el internet e inténtalo otra vez.')}}
+    if(hoja.open)hoja.close();ajustesH()},
+  prueba(){pruebaT=Date.now();guardarPlan(true);hoja.close();toast('Cierra la app: la prueba te llega en unos 5 minutos.')},
   async entrar(){
     const e=$('#errE');e.textContent='';
     if(!au){e.textContent='Aún estoy conectando. Espera un momento e inténtalo de nuevo.';return}
     try{const g=new au.GoogleAuthProvider();g.setCustomParameters({prompt:'select_account'});await au.signInWithPopup(au.auth,g)}
     catch(x){console.error(x);const h=location.hostname;e.textContent={'auth/operation-not-allowed':'Falta activar Google en Firebase: Authentication, Método de acceso.','auth/configuration-not-found':'Falta activar Authentication en Firebase.','auth/unauthorized-domain':`Agrega ${h||'este dominio'} a los dominios autorizados de Firebase Authentication.`,'auth/operation-not-supported-in-this-environment':'Google solo funciona desde el enlace publicado, no abriendo el archivo del computador.','auth/popup-blocked':'El navegador bloqueó la ventana de Google. Permítela e inténtalo de nuevo.','auth/popup-closed-by-user':'','auth/cancelled-popup-request':''}[x.code]??'No se pudo entrar. Revisa el internet e inténtalo de nuevo.'}
   },
-  async salir(){if(!navigator.onLine)return toast('Conéctate a internet para cerrar sesión sin perder cambios.');try{await fb.waitForPendingWrites(fb.db);await au.signOut(au.auth);await fb.terminate(fb.db);await fb.clearIndexedDbPersistence(fb.db)}catch(e){console.error(e)}location.reload()}
+  async salir(){if(!navigator.onLine)return toast('Conéctate a internet para cerrar sesión sin perder cambios.');try{await quitarPush();await fb.waitForPendingWrites(fb.db);await au.signOut(au.auth);await fb.terminate(fb.db);await fb.clearIndexedDbPersistence(fb.db)}catch(e){console.error(e)}location.reload()}
 };
 hoja.addEventListener('close',()=>{if(R){R=null}wl?.release?.();wl=null;window.speechSynthesis?.cancel()});
 document.addEventListener('change',e=>{if(e.target.id==='voz'){voz=e.target.checked;if(!voz)window.speechSynthesis?.cancel()}});
@@ -1040,13 +1100,6 @@ function guardarCita(){
   fin(o?'Cita actualizada':`Agendado para el ${dt(f).toLocaleDateString('es-CO',{day:'numeric',month:'long'})}.`,null,o?'':'agenda');
 }
 function borrarCita(){const l=agenda,o=F.o;if(guardaA(F.solo?l.map(x=>x.id===o.id?{...o,ex:[...(o.ex||[]),F.f]}:x):l.filter(x=>x.id!==o.id)))fin(F.solo?'Fecha borrada':'Cita borrada',()=>{guardaA(l);pintar()})}
-function avisosCitas(e){
-  const ya=Date.now();
-  for(const c of agenda)for(const{f}of ocurre(c,hoy(),mas(hoy(),8)))for(const m of c.av||[]){
-    const t=dt(f),h=c.h||'09:00';t.setHours(+h.slice(0,2),+h.slice(3));const d=ya-(t-m*6e4),id='c'+c.id+f+m;
-    if(d>=0&&d<6e5&&!e.l.includes(id)){e.l.push(id);notifica(c.n,[faltan(f),c.h?hora(c.h):'',c.l].filter(Boolean).join(', '),id)}
-  }
-}
 const AG={
   diaC(b){sel=b.dataset.v;pintar()},
   cita(b){if(hoja.open)hoja.close();const e=agenda.find(x=>x.id===b.dataset.id);abrirCita(e,e?b.dataset.f:vista==='ag'&&sel?sel:vista==='ag'&&iso(new Date(Y,M,1))>hoy()?iso(new Date(Y,M,1)):hoy())},
@@ -1100,7 +1153,7 @@ document.addEventListener('input',e=>{
   if(id==='notas'){const k=llave(Y,M),v=e.target.value;meses[k]={...get(k),notes:v};clearTimeout(tn);tn=setTimeout(()=>{if(fb&&puede(k))escribir(fb.setDoc(refMes(k),{notes:v},{merge:true}))},700)}
 });
 new ResizeObserver(ondas).observe($('#main'));
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!hoja.open){pintar();revisar()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)guardarPlan(true);if(!document.hidden&&!hoja.open){pintar();revisar()}});
 
 /* ---------- Arranque ---------- */
 const subs=new Set();
@@ -1124,7 +1177,7 @@ async function conectar(){
     const u='https://www.gstatic.com/firebasejs/10.12.0/';
     const[a,f,g]=await Promise.all(['app','firestore','auth'].map(x=>import(u+`firebase-${x}.js`)));
     const app=a.initializeApp(firebaseConfig);
-    au={...g,auth:g.getAuth(app)};
+    appFb=app;au={...g,auth:g.getAuth(app)};
     g.onAuthStateChanged(au.auth,async us=>{
       if(DEMO||!us||usuario)return;
       usuario=us;espera=setTimeout(fallo,9000);
@@ -1139,7 +1192,7 @@ async function conectar(){
       oir(refH('config'),(s,n)=>{if(n)habListo=true;if(s.exists())H=s.data()});
       oir(refH('agenda'),(s,n)=>{if(n)agListo=true;if(s.exists())agenda=s.data().ev||[]});
       const n=new Date();for(const k of[0,1,2].map(i=>{const d=new Date(n.getFullYear(),n.getMonth()-i,1);return llave(d.getFullYear(),d.getMonth())}))oir(refH(k),s=>{if(s.exists())logs[k]=s.data()});
-      suscribir(Y);suscribir(n.getFullYear());pintar();
+      suscribir(Y);suscribir(n.getFullYear());iniciarPush();irHash();pintar();
     });
   }catch(e){console.error(e);const x=$('#errE');if(x)x.textContent='No pude conectar. Revisa el internet y recarga la página.'}
 }
