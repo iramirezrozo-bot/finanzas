@@ -155,7 +155,7 @@ nav .kw{width:32px;height:32px}
 nav button:not([aria-current=page]) .kw{opacity:.62}
 .redondo{width:48px;height:48px;border-radius:50%;background:#ffffff8c;padding:7px}
 .saludo{background:var(--lila);padding:14px var(--g) 0;display:grid;grid-template-columns:minmax(0,1fr) clamp(140px,38vw,290px);gap:4px 12px;align-items:end}
-.saludo h2{overflow-wrap:anywhere;font-size:clamp(32px,8.6vw,60px)}
+.saludo h2{font-size:clamp(32px,8.6vw,60px)}
 .saludo .tx{align-self:center;padding-bottom:18px}
 .saludo p{font-size:clamp(17px,2vw,21px);line-height:1.35;margin-top:10px;max-width:32ch}
 .saludo .av{font-weight:700;font-size:16px;margin-top:14px}
@@ -230,6 +230,14 @@ body.fuera header,body.fuera nav{display:none}body.fuera{padding-left:0}
 .mensu{background:var(--sol);border-radius:26px;padding:20px;margin-bottom:8px}
 .mensu>.num{font-size:38px;margin-top:4px}.mensu .pista{background:#ffffffb0;margin:12px 0}.mensu .pista i{background:var(--tinta)}
 .dosv{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:8px}.dosv b{display:block;font-size:22px}
+.saludo h2{grid-column:1/-1;overflow-wrap:anywhere}
+.saludo .frase{position:relative;background:#fff;border-radius:22px;padding:14px 16px;text-align:left;font:600 clamp(17px,2vw,22px)/1.3 Gabarito,Figtree,sans-serif;margin-top:12px;max-width:30em;display:block}
+.saludo .frase::after{content:"";position:absolute;right:-11px;bottom:22px;border:solid transparent;border-width:9px 0 9px 13px;border-left-color:#fff}
+@media(min-width:760px){.saludo h2{grid-column:1;align-self:end}.saludo .nube{grid-column:2;grid-row:1/3}.saludo .tx{align-self:start}.saludo .frase{padding:18px 22px}}
+#toast .nube{width:62px;flex:none;margin:4px 0}#toast .ft b{display:block;font:600 18px/1.2 Gabarito,Figtree,sans-serif}#toast.fel{border-radius:26px;padding:8px 10px 8px 12px;width:min(440px,94vw)}#toast .ft{flex:1;font-size:15px;line-height:1.35}
+.confeti{position:fixed;inset:0;z-index:29;pointer-events:none;overflow:hidden}
+.confeti i{position:absolute;top:-16px;width:10px;height:14px;animation:cae 1.9s ease-in both}
+@keyframes cae{to{transform:translate(var(--x),105vh) rotate(var(--g));opacity:.7}}
 @media(min-width:600px){dialog{margin:auto;border-radius:28px}}
 @media(min-width:960px){
   body{padding:0 0 40px 212px}
@@ -541,9 +549,39 @@ function pintar(){
   ondas();
 }
 
+/* ---------- Felicitaciones ---------- */
+const FEL={
+  ingreso:['¡Llegó platica!','¡Felicitaciones, te lo ganaste!','¡Tu trabajo da frutos!','¡Que siga fluyendo!','¡Eso merece un bailecito!','¡Qué bueno verla entrar!'],
+  gasto:['¡Muy bien por anotarlo!','¡Cuentas claras, mente tranquila!','¡Qué buen hábito!','¡Así se cuida la plata!','¡Todo bajo control!','¡Un gasto anotado, una duda menos!'],
+  alto:['Anotarlo también es cuidarte.','Bien por mirarlo de frente.','Tranqui, mañana retomas el ritmo.','Saberlo ya es un gran paso.'],
+  pago:['¡Un pago menos!','¡Qué alivio, ya quedó!','¡Compromiso cumplido!','¡Felicitaciones, vas al día!'],
+  habito:['¡Eso es!','¡Qué constancia!','¡Un paso más!','¡Así se hace!','¡Qué orgullo!','¡Bien por ti!'],
+  agenda:['¡Qué organización!','¡Listo, ya no se te olvida!','¡Bien por hacerte el espacio!'],
+  plan:['¡Gran decisión!','¡Tu yo del futuro te lo agradece!','¡Así se arma un buen plan!'],
+  dia:['¡Día completo! ¡A bailar!','¡Lo lograste todo hoy!','¡Qué día tan lindo te armaste!']};
+const ulF={};
+function felicita(t,m,u){
+  let i;do i=Math.floor(Math.random()*FEL[t].length);while(i===ulF[t]);ulF[t]=i;
+  toast(m,u,FEL[t][i],t==='alto'?.5:1);if(t!=='alto')confeti(['ingreso','dia','pago'].includes(t)?34:14);
+}
+function confeti(n){
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const c=document.createElement('div');c.className='confeti';c.setAttribute('aria-hidden','true');
+  c.innerHTML=Array.from({length:n},(_,i)=>`<i style="left:${Math.random()*100}%;background:${['#FF7FB2','#FFD04F','#6DB9F8','#6FCB97','#B79CF5'][i%5]};--x:${(Math.random()*120-60).toFixed()}px;--g:${(Math.random()*720-360).toFixed()}deg;animation-delay:${(Math.random()*.35).toFixed(2)}s;border-radius:${i%3?'3px':'50%'}"></i>`).join('');
+  document.body.append(c);setTimeout(()=>c.remove(),2400);
+}
+// Cuentas del mes actual, sin importar qué mes se esté viendo.
+function cuentasHoy(){const a=[M,Y],d=new Date();M=d.getMonth();Y=d.getFullYear();const c=cuentas();[M,Y]=a;return c}
+function trasGasto(f){
+  if(f.slice(0,7)!==hoy().slice(0,7))return['gasto',''];const c=cuentasHoy();if(!c.inc)return['gasto',''];
+  if(c.libre<0)return['alto',` Este mes vas ${fmt(-c.libre)} por encima de tu plan.`];
+  if(c.queda<0)return['alto',` Hoy vas ${fmt(-c.queda)} por encima de lo sugerido.`];
+  return['gasto',` Hoy te quedan ${fmt(c.queda)}.`];
+}
+
 /* ---------- Avisos en pantalla ---------- */
 let tt,deshacer;
-function toast(m,u){deshacer=u;$('#toast').innerHTML=`<span style="padding:9px 10px 9px 0">${esc(m)}</span>${u?'<button data-a="deshacer">Deshacer</button>':''}`;$('#toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('#toast').hidden=true,6000)}
+function toast(m,u,tit,cara){deshacer=u;$('#toast').classList.toggle('fel',!!tit);$('#toast').innerHTML=`${tit?nube(cara)+`<span class="ft"><b>${tit}</b>${esc(m)}</span>`:`<span style="padding:9px 10px 9px 0">${esc(m)}</span>`}${u?'<button data-a="deshacer">Deshacer</button>':''}`;$('#toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('#toast').hidden=true,6000)}
 function aviso(m,ejemplo){$('#aviso').hidden=!m;$('#aviso').innerHTML=m?`<span>${esc(m)}</span>${ejemplo?'<button class="link" data-a="demo">Ver con datos de ejemplo</button>':''}`:''}
 
 /* ---------- Formularios ---------- */
@@ -582,7 +620,7 @@ const error=m=>{$('#err').textContent=m;$('#err').hidden=false};
 function guardar(){
   if(guardarHab())return;
   const n=valor('#monto');
-  if(F.k==='meta'){ajustar({savingGoal:n});return fin('Meta guardada')}
+  if(F.k==='meta'){ajustar({savingGoal:n});return fin('Meta de ahorro guardada.',null,n?'plan':'')}
   if(!n)return error('Escribe el valor.');
   if(F.k==='mov'){
     const f=$('#fecha').value,v=F.item;
@@ -602,7 +640,8 @@ function guardar(){
     }
     agregar(t,it);
     const k=llaveDe(f),otro=k!==llave(Y,M);
-    return fin(`${t==='income'?'Ingreso':'Gasto'} de ${fmt(n)} guardado${otro?' en '+MES[+f.slice(5,7)-1].toLowerCase():''}`,()=>quitarNuevo(t,it));
+    const[tf,ex]=t==='income'?['ingreso','']:trasGasto(f);
+    return fin(`${t==='income'?'Ingreso':'Gasto'} de ${fmt(n)} guardado${otro?' en '+MES[+f.slice(5,7)-1].toLowerCase():''}.${ex}`,()=>quitarNuevo(t,it),it.fid?'pago':tf);
   }
   const cid=$('#scat').value,o=F.o;
   if(F.k==='fijo'){
@@ -612,16 +651,16 @@ function guardar(){
     const cuo=leerCuotas(o);if(cuo===false)return;
     const r={...(o||{id:uid()}),name,amount:n,day,cat:cid||guess('expense',name)||(cuo?'deudas':'otros')},l=fijos();
     if(cuo)r.cuo=cuo;else delete r.cuo;
-    if(ajustar({reminders:o?l.map(x=>x.id===o.id?r:x):[...l,r]}))fin(cuo?'Crédito guardado':'Pago fijo guardado');
+    if(ajustar({reminders:o?l.map(x=>x.id===o.id?r:x):[...l,r]}))fin(cuo?'Crédito guardado.':'Pago fijo guardado.',null,o?'':'plan');
   }else{
     if(!cid)return error('Elige una categoría.');
     const l=presus();
     if(l.some(b=>b.cat===cid&&b.id!==o?.id))return error('Ya tienes un presupuesto para esa categoría.');
     const b={...(o||{id:uid(),spent:0}),name:o&&o.cat===cid?o.name:cat('expense',cid)[1],limit:n,cat:cid};
-    if(ajustar({budgetList:o?l.map(x=>x.id===o.id?b:x):[...l,b]}))fin('Presupuesto guardado');
+    if(ajustar({budgetList:o?l.map(x=>x.id===o.id?b:x):[...l,b]}))fin('Presupuesto guardado.',null,o?'':'plan');
   }
 }
-function fin(m,u){hoja.close();pintar();toast(m,u)}
+function fin(m,u,t){hoja.close();pintar();t?felicita(t,m,u):toast(m,u)}
 function borrar(){
   if(F.k==='cita')return borrarCita();
   if(F.k==='hab'){const l=habs(),o=F.o;if(guardaH({list:l.filter(x=>x.id!==o.id)}))fin('Hábito borrado',()=>{guardaH({list:l});pintar()});return}
@@ -637,7 +676,8 @@ function csv(){
 }
 
 /* ---------- Bienestar: contenido ---------- */
-const FRASES=['Hoy no tiene que ser perfecto, solo tiene que empezar.','Tu cuerpo te lleva a bailar: cuídalo con cariño.','Un paso pequeño también cuenta como coreografía.','Cinco minutos hoy valen más que una hora que nunca llega.','Descansar también es entrenar.','Lo que repites con amor se vuelve parte de ti.','Que fluya lo que tenga que fluir, y tú con ello.','Hazlo fácil, hazlo bonito, hazlo hoy.','Tu constancia se nota aunque nadie la aplauda.','Respira, estira, sonríe. En ese orden o en cualquiera.','Si ayer no se pudo, hoy es otra canción.','Arreglarte también es una forma de decirte que te quieres.','La disciplina es ponerte de primera en tu lista.','No compares tu ensayo con el show de otra persona.','Una casa ordenada le da espacio a tus ideas.','Celebra lo que ya hiciste antes de mirar lo que falta.','Tu ritmo es tuyo: ni tarde ni temprano.','Hoy cuida tres cosas: agua, movimiento y descanso.','Lo difícil era arrancar, y ya estás aquí.','Cada vaso de agua es un mimo.','La energía buena también se entrena.','Suelta los hombros. Ahora sí, sigamos.','Eres la protagonista y también la producción.','Lo que cuidas, crece.'];
+const FRASES=['Hoy no tiene que ser perfecto, solo tiene que empezar.','Tu cuerpo te lleva a bailar: cuídalo con cariño.','Un paso pequeño también cuenta como coreografía.','Cinco minutos hoy valen más que una hora que nunca llega.','Descansar también es entrenar.','Lo que repites con amor se vuelve parte de ti.','Que fluya lo que tenga que fluir, y tú con ello.','Hazlo fácil, hazlo bonito, hazlo hoy.','Tu constancia se nota aunque nadie la aplauda.','Respira, estira, sonríe. En ese orden o en cualquiera.','Si ayer no se pudo, hoy es otra canción.','Arreglarte también es una forma de decirte que te quieres.','La disciplina es ponerte de primera en tu lista.','No compares tu ensayo con el show de otra persona.','Una casa ordenada le da espacio a tus ideas.','Celebra lo que ya hiciste antes de mirar lo que falta.','Tu ritmo es tuyo: ni tarde ni temprano.','Hoy cuida tres cosas: agua, movimiento y descanso.','Lo difícil era arrancar, y ya estás aquí.','Cada vaso de agua es un mimo.','La energía buena también se entrena.','Suelta los hombros. Ahora sí, sigamos.','Eres la protagonista y también la producción.','Lo que cuidas, crece.',"Empieza por lo más pequeño y deja que lo demás te siga.","Hoy también mereces tu propio tiempo.","Tu mejor versión también tiene días lentos.","Ponte música y dale: lo demás se acomoda.","Un día a la vez, una canción a la vez.","No esperes las ganas, a veces llegan a mitad de camino.","Lo hiciste antes y lo puedes volver a hacer.","Eres más constante de lo que crees.","Cuidarte no es un premio, es parte del plan.","Mira todo lo que ya sabes hacer sin pensarlo.","Que hoy te quede bonito, no perfecto.","Decir que no también te da energía.","Tu plata también baila mejor cuando tiene ritmo.","Un gasto anotado es una preocupación menos.","Ahorrar poquito también es avanzar.","Lo que hoy cuesta, mañana sale natural.","Si te caes del ritmo, vuelves a contar desde uno.","Haz espacio para lo que te hace feliz.","Nadie nace sabiendo la coreografía.","Hoy elige una cosa y hazla con ganas.","Tu calma vale más que tu prisa.","Avanzar despacio sigue siendo avanzar.","Háblate como le hablarías a tu mejor amiga.","Lo bueno también se construye los lunes.","Estírate un poquito más que ayer, sin afán.","Eres capaz de cosas que todavía no has intentado.","Tómate el agua, suelta la mandíbula y sigue.","Cada cosa que terminas te aligera el día.","El descanso de hoy es la fuerza de mañana.","Brillar no siempre hace ruido.","Hoy puedes empezar de nuevo, a cualquier hora.","Confía en tus pasos, incluso en los que improvisas.","Lo que tachas de la lista te lo agradeces en la noche.","Hay días de show y días de ensayo. Los dos cuentan.","Tu esfuerzo de hoy tiene fecha de estreno.","Date permiso de sentirte orgullosa.","Menos afán, más intención.","Una versión sencilla hecha hoy le gana a una perfecta pendiente.","Rodéate de lo que te suma, empezando por tus pensamientos.","Pide ayuda cuando la necesites: también es de valientes.","Lo estás haciendo mejor de lo que piensas."];
+let otraF=0;const frase=()=>FRASES[((Math.floor(dt(hoy())/864e5)+otraF)*19)%FRASES.length];
 const IDEAS={
   unas:['Uñas','esmalte','#FFC6DB',['uñas francesas con color pastel','uñas cortas decoradas elegantes','uñas efecto glaseado rosado','uñas con flores minimalistas','uñas lila con brillo','uñas nude con detalles dorados','uñas cromadas suaves','uñas para show de baile','uñas aura pasteles','uñas con corazones delicados']],
   cabello:['Cabello','secador','#DCCFFF',['peinados para bailarinas de salsa','moño pulido con trenza','ondas sin calor','semirrecogido con cinta','cola alta con volumen','peinados fáciles para entrenar','trenzas cómodas para ensayo','peinado de lado para show','rutina de hidratación cabello','peinados con moño de tela']],
@@ -701,7 +741,7 @@ const deHoy=()=>habs().filter(h=>toca(h)).sort((a,b)=>(b.meta>1)-(a.meta>1)||(a.
 function vDia(){
   const l=deHoy(),n=l.filter(h=>listo(h)).length,p=l.length?n/l.length:0,hr=new Date().getHours(),c=(()=>{const a=[M,Y],d=new Date();M=d.getMonth();Y=d.getFullYear();const x=cuentas();[M,Y]=a;return x})();
   const nom=ajustes.apodo||(usuario?usuario.displayName||'':'Andre').trim().split(' ')[0],ks=['unas','cabello'];
-  return `<section class="saludo"><div class="tx"><h2>${hr<12?'Buenos días':hr<19?'Buenas tardes':'Buenas noches'}${nom?', '+esc(nom):''}</h2><p>${FRASES[Math.floor(dt(hoy())/864e5)%FRASES.length]}</p><p class="av">${!l.length?'Hoy es día libre':n===l.length?'Todo listo por hoy. ¡A bailar!':`${n} de ${l.length} listas hoy`}</p></div>${nube(p)}</section>
+  return `<section class="saludo"><h2>${hr<12?'Buenos días':hr<19?'Buenas tardes':'Buenas noches'}${nom?', '+esc(nom):''}</h2><div class="tx"><button class="frase" data-a="frase" aria-label="Frase del día: ${esc(frase())} Toca para ver otra">${esc(frase())}</button><p class="av">${!l.length?'Hoy es día libre':n===l.length?'Todo listo por hoy. ¡A bailar!':`${n} de ${l.length} listas hoy`}</p></div>${nube(p)}</section>
   <svg class="piso" viewBox="0 0 400 74" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22Q100 0 200 20T400 16V74H0z" fill="#FFC6DB"/><path d="M0 46Q100 62 200 44T400 48V74H0z" fill="#FCF9FF"/></svg>
   <div class="cuerpo" style="padding-top:14px"><section><div class="cab"><h2>Para hoy</h2><button class="link" data-a="ir" data-v="hab">Mi semana</button></div><div class="habs">${l.map(tarjeta).join('')}</div></section>
   ${vAgHoy()}
@@ -757,7 +797,7 @@ function guardarHab(){
   if(F.fr==='cada'&&!(n>=2&&n<=365))return error('Escribe entre 2 y 365 días.'),true;
   if(!(meta>=1&&meta<=15))return error('Las veces al día van de 1 a 15.'),true;
   const h={id:o?.id||uid(),name,icon:F.ic,f:F.fr,meta,horas:[...new Set([...document.querySelectorAll('#horas input')].map(x=>x.value).filter(Boolean))].sort(),...(F.fr==='sem'?{dias:F.dias.sort()}:{}),...(F.fr==='cada'?{n}:{}),...(o?.rut?{rut:o.rut}:{}),...(o?.idea?{idea:o.idea}:{})};
-  if(guardaH({list:o?habs().map(x=>x.id===o.id?h:x):[...habs(),h]}))fin('Hábito guardado');return true;
+  if(guardaH({list:o?habs().map(x=>x.id===o.id?h:x):[...habs(),h]}))fin(o?'Hábito actualizado':'Hábito nuevo guardado.',null,o?'':'plan');return true;
 }
 /* ---------- Rutina guiada ---------- */
 let R=null,voz=true,wl=null;
@@ -770,7 +810,7 @@ function rutina(k){
 function rPaso(){const p=RUT[R.k].p,[t,,d]=p[R.i];$('#paso').innerHTML=`<h2>${t}</h2><p>${d}</p><p class="muted">Paso ${R.i+1} de ${p.length}${p[R.i+1]?'. Sigue: '+p[R.i+1][0].toLowerCase():''}</p>`;rTic()}
 function rTic(){if(!R)return;if(R.on){R.q=R.fin-Date.now();if(R.q<=0)return rSig()}$('#seg').textContent=Math.ceil(R.q/1000);$('#aro').setAttribute('stroke-dashoffset',100-R.q/RUT[R.k].p[R.i][1]/10)}
 function rSig(){
-  const p=RUT[R.k].p;if(R.i+1>=p.length){const h=habs().find(x=>x.rut===R.k);if(h&&!listo(h))anotar(h,h.meta||1);di('Terminaste. ¡Muy bien!');R=null;return fin('Rutina completa. ¡Qué orgullo!')}
+  const p=RUT[R.k].p;if(R.i+1>=p.length){const h=habs().find(x=>x.rut===R.k);if(h&&!listo(h))anotar(h,h.meta||1);di('Terminaste. ¡Muy bien!');R=null;return fin('Terminaste la rutina completa.',null,'habito')}
   R.i++;R.q=p[R.i][1]*1000;R.fin=Date.now()+R.q;rPaso();if(R.on)di(p[R.i][0]+'. '+p[R.i][2]);
 }
 setInterval(rTic,250);
@@ -815,8 +855,8 @@ async function invitar(){
 }
 const uno=b=>habs().find(h=>h.id===b.dataset.id);
 const AH={
-  vaso(b){const h=uno(b),v=+b.dataset.v;anotar(h,val(h.id)===v?v-1:v);pintar();if(listo(h)&&val(h.id)===v)toast('¡Meta de hoy cumplida!')},
-  hecho(b){const h=uno(b),l=listo(h);anotar(h,l?0:h.meta||1);pintar();if(!l)toast(deHoy().every(x=>listo(x))?'¡Todo listo por hoy!':`${h.name}: hecho`)},
+  vaso(b){const h=uno(b),v=+b.dataset.v;anotar(h,val(h.id)===v?v-1:v);pintar();const x=val(h.id);if(x!==v)return;const td=deHoy().every(y=>listo(y));if(td)felicita('dia','Completaste todos tus hábitos de hoy.');else felicita('habito',x>=h.meta?`${h.name}: meta de hoy cumplida.`:`${h.name}: vas ${x} de ${h.meta}.`)},
+  hecho(b){const h=uno(b),l=listo(h);anotar(h,l?0:h.meta||1);pintar();if(!l){const td=deHoy().every(x=>listo(x));felicita(td?'dia':'habito',td?'Completaste todos tus hábitos de hoy.':`${h.name}: hecho.`)}},
   punto(b){const h=uno(b),f=b.dataset.v;anotar(h,listo(h,f)?0:h.meta||1,f);pintar()},
   otra(b){giro[b.dataset.v]=(giro[b.dataset.v]||0)+1;pintar()},
   rutina(b){rutina(b.dataset.v)},saltar(){rSig()},
@@ -831,6 +871,7 @@ const AH={
   quitaIdea(b){const l=H.ideas,i=+b.dataset.v;if(guardaH({ideas:l.filter((_,n)=>n!==i)})){pintar();toast('Idea quitada',()=>guardaH({ideas:l}))}},
   menu(b){if(vista==='ag')return A.cita(b);if(MON.includes(vista))return abrirMov({t:'expense'});F={k:'menu'};hoja.innerHTML=`<form>${cabH('¿Qué quieres anotar?')}<div class="menu">${[['nuevo','expense','compras','Un gasto','#FFC6DB'],['nuevo','income','moneda','Un ingreso','#B9EBD0'],['cita','','calendario','Una cita','#BDE0FF'],['fijo','','tarjeta','Pago fijo o crédito','#FFD0B5'],['habito','','estrella','Un hábito nuevo','#FFE79A'],['guardarIdea','','bombillo','Una idea','#DCCFFF']].map(x=>`<button type="button" style="background:${x[4]}" data-a="desde" data-v="${x[0]}" data-t="${x[1]}">${kw(x[2])}${x[3]}</button>`).join('')}</div></form>`;hoja.showModal()},
   desde(b){hoja.close();A[b.dataset.v](b)},
+  frase(){otraF++;pintar()},
   ajustes(){ajustesH()},
   personas(){personas()},
   async quitaP(b){if(b.dataset.ok){try{await fb.deleteDoc(fb.doc(fb.db,'invitados',b.dataset.v));toast(`${b.dataset.v} ya no tiene acceso`)}catch(e){console.error(e);error('No se pudo quitar el acceso.')}return listaP()}b.dataset.ok=1;b.textContent='¿Seguro? Quitar'},
@@ -996,7 +1037,7 @@ function guardarCita(){
     if(!guardaA([...agenda.map(x=>x.id===o.id?{...o,ex:[...(o.ex||[]),F.f]}:x),e]))return;
   }else if(!guardaA(agenda.map(x=>x.id===o.id?e:x)))return;
   if(vista==='ag'){sel=f;Y=+f.slice(0,4);M=+f.slice(5,7)-1;suscribir(Y)}
-  fin(o?'Cita actualizada':`Agendado para el ${dt(f).toLocaleDateString('es-CO',{day:'numeric',month:'long'})}`);
+  fin(o?'Cita actualizada':`Agendado para el ${dt(f).toLocaleDateString('es-CO',{day:'numeric',month:'long'})}.`,null,o?'':'agenda');
 }
 function borrarCita(){const l=agenda,o=F.o;if(guardaA(F.solo?l.map(x=>x.id===o.id?{...o,ex:[...(o.ex||[]),F.f]}:x):l.filter(x=>x.id!==o.id)))fin(F.solo?'Fecha borrada':'Cita borrada',()=>{guardaA(l);pintar()})}
 function avisosCitas(e){
@@ -1026,16 +1067,16 @@ const A={...AH,...AG,
   tipo(b){F.t=b.dataset.v;F.cat=F.manual?'':guess(F.t,$('#nombre').value);F.manual=false;document.querySelectorAll('.dos button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#cats').innerHTML=catsHtml();$('#repL').hidden=F.t==='income'},
   cat(b){F.cat=b.dataset.v;F.manual=true;document.querySelectorAll('#cats button').forEach(x=>x.setAttribute('aria-pressed',x===b))},
   fecha(b){$('#fecha').value=b.dataset.v;marcaF()},
-  nada(){marcarDia();pintar();toast('Anotado: hoy sin gastos')},
+  nada(){marcarDia();pintar();felicita('gasto','Hoy sin gastos. Tu racha sigue.')},
   pagar(b){
     const r=fijos().find(x=>x.id===b.dataset.id);
     if(!num(r.amount))return abrirMov({fid:r.id,nombre:r.name,cat:r.cat||guess('expense',r.name)});
     const c=cuentas(),it={id:uid(),fid:r.id,name:r.name,amount:num(r.amount),cat:r.cat||guess('expense',r.name)||'otros',date:c.rel?iso(new Date(Y,M,Math.min(r.day,c.dim))):hoy(),at:Date.now()};
     if(ajustesListos)ajustar({reminders:fijos()});
-    agregar('expense',it);pintar();const q=cuotas(r);toast(q?q.rest?`Cuota pagada. Te ${q.rest===1?'falta':'faltan'} ${q.rest}`:`¡Terminaste de pagar ${r.name}!`:`${r.name} pagado`,()=>quitarNuevo('expense',it))},
+    agregar('expense',it);pintar();const q=cuotas(r);felicita('pago',q?q.rest?`Cuota pagada. Te ${q.rest===1?'falta':'faltan'} ${q.rest}`:`¡Terminaste de pagar ${r.name}!`:`${r.name} pagado`,()=>quitarNuevo('expense',it))},
   traer(){
     const c=cuentas(),l=get(previo(Y,M)).income.filter(i=>num(i.amount)).map((i,n)=>({id:uid(),name:i.name,amount:num(i.amount),cat:catDe('income',i)[0],date:iso(new Date(Y,M,Math.min(i.date?+i.date.slice(8):1,c.dim))),at:Date.now()+n}));
-    l.forEach(i=>agregar('income',i));pintar();toast('Ingresos copiados. Tócalos para ajustarlos.',()=>l.forEach(i=>quitarNuevo('income',i)))},
+    l.forEach(i=>agregar('income',i));pintar();felicita('ingreso','Ingresos copiados. Tócalos para ajustarlos.',()=>l.forEach(i=>quitarNuevo('income',i)))},
   meta(){abrirSimple('meta')},
   fijo(b){abrirSimple('fijo',fijos().find(x=>x.id===b.dataset.id),!!b.dataset.c)},
   presu(b){abrirSimple('presu',presus().find(x=>x.id===b.dataset.id))},
