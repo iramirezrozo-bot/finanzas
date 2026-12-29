@@ -700,8 +700,8 @@ function tarjeta(h){
 const deHoy=()=>habs().filter(h=>toca(h)).sort((a,b)=>(b.meta>1)-(a.meta>1)||(a.horas?.[0]||'99').localeCompare(b.horas?.[0]||'99'));
 function vDia(){
   const l=deHoy(),n=l.filter(h=>listo(h)).length,p=l.length?n/l.length:0,hr=new Date().getHours(),c=(()=>{const a=[M,Y],d=new Date();M=d.getMonth();Y=d.getFullYear();const x=cuentas();[M,Y]=a;return x})();
-  const nom=(usuario?.displayName||'Andre').split(' ')[0],ks=['unas','cabello'];
-  return `<section class="saludo"><div class="tx"><h2>${hr<12?'Buenos días':hr<19?'Buenas tardes':'Buenas noches'}, ${esc(nom)}</h2><p>${FRASES[Math.floor(dt(hoy())/864e5)%FRASES.length]}</p><p class="av">${!l.length?'Hoy es día libre':n===l.length?'Todo listo por hoy. ¡A bailar!':`${n} de ${l.length} listas hoy`}</p></div>${nube(p)}</section>
+  const nom=(usuario?usuario.displayName||'':'Andre').trim().split(' ')[0],ks=['unas','cabello'];
+  return `<section class="saludo"><div class="tx"><h2>${hr<12?'Buenos días':hr<19?'Buenas tardes':'Buenas noches'}${nom?', '+esc(nom):''}</h2><p>${FRASES[Math.floor(dt(hoy())/864e5)%FRASES.length]}</p><p class="av">${!l.length?'Hoy es día libre':n===l.length?'Todo listo por hoy. ¡A bailar!':`${n} de ${l.length} listas hoy`}</p></div>${nube(p)}</section>
   <svg class="piso" viewBox="0 0 400 74" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22Q100 0 200 20T400 16V74H0z" fill="#FFC6DB"/><path d="M0 46Q100 62 200 44T400 48V74H0z" fill="#FCF9FF"/></svg>
   <div class="cuerpo" style="padding-top:14px"><section><div class="cab"><h2>Para hoy</h2><button class="link" data-a="ir" data-v="hab">Mi semana</button></div><div class="habs">${l.map(tarjeta).join('')}</div></section>
   ${vAgHoy()}
