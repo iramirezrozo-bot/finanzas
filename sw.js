@@ -1,5 +1,5 @@
 // Guarda la app para abrirla sin internet y abre la app al tocar un aviso.
-const C='a-mi-ritmo-C';
+const C='a-mi-ritmo-D';
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(['./','manifest.webmanifest','icono-192.png'])).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{
