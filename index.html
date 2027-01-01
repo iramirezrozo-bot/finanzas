@@ -885,20 +885,42 @@ function vozEs(){
   return l.sort((a,b)=>p(a)-p(b))[0]||null;
 }
 const avisoVoz=t=>{const e=$('#avVoz');if(e){e.textContent=t;e.hidden=!t}};
-function callar(){clearTimeout(tDi);clearTimeout(tVig);uVoz=null;if(SS&&(SS.speaking||SS.pending)){SS.cancel();tCan=Date.now()}}
-function di(t,otra){
+function callar(sigue){if(!sigue)turno++;try{nodo?.stop()}catch{}nodo=null;clearTimeout(tDi);clearTimeout(tVig);uVoz=null;if(SS&&(SS.speaking||SS.pending)){SS.cancel();tCan=Date.now()}}
+function hablaSistema(t,otra){
   if(!voz)return;if(!SS)return avisoVoz('Este navegador no tiene voz. Te aviso con un sonido.');
-  callar();const falta=Math.max(otra?350:0,350-(Date.now()-tCan));
+  callar(true);const falta=Math.max(otra?350:0,350-(Date.now()-tCan));
   const habla=()=>{
     const u=uVoz=new SpeechSynthesisUtterance(t),v=vozEs();let ok=false;
     if(v){u.voice=v;u.lang=v.lang}else if(!otra)u.lang='es-MX';
     u.onstart=()=>{ok=true;avisoVoz('')};SS.resume();SS.speak(u);
-    tVig=setTimeout(()=>{if(ok||uVoz!==u||SS.speaking&&!SS.pending)return;otra?avisoVoz('La voz no arrancó en este celular. Cierra la app del todo, ábrela y toca Probar voz. Mientras tanto te aviso con un sonido.'):di(t,true)},2000);
+    tVig=setTimeout(()=>{if(ok||uVoz!==u||SS.speaking&&!SS.pending)return;otra?avisoVoz('La voz no arrancó en este celular. Cierra la app del todo, ábrela y toca Probar voz. Mientras tanto te aviso con un sonido.'):hablaSistema(t,true)},2000);
   };
   // En iPhone, hablar justo después de cancelar deja la voz muda: hay que esperar un poco.
   falta>0?tDi=setTimeout(habla,falta):habla();
 }
-function prepararSonido(){try{ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){console.error(e)}}
+// "ambient" deja sonar la voz encima de Spotify sin pausarlo.
+let acViejo=false,VZ=null,nodo=null;
+function prepararSonido(){
+  try{
+    if(navigator.audioSession)navigator.audioSession.type='ambient';
+    if(ac&&acViejo){ac.close().catch(()=>0);ac=null}acViejo=false;
+    ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume();
+  }catch(e){console.error(e)}
+}
+// En iPhone el sonido puede quedar mudo al volver de otra app: se crea de nuevo en el siguiente toque.
+document.addEventListener('visibilitychange',()=>document.hidden&&(acViejo=true));
+const cargarVoz=()=>VZ??=fetch('voz.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).catch(e=>{console.error(e);VZ=null;return{}});
+let turno=0;
+async function di(t,espera=0){
+  if(!voz)return;const n=++turno;callar(true);
+  try{
+    const b=(await cargarVoz())[t];if(!b||!ac)throw new Error('sin-clip');
+    const a=await ac.decodeAudioData(Uint8Array.from(atob(b),c=>c.charCodeAt(0)).buffer);
+    if(ac.state!=='running')await Promise.race([ac.resume(),new Promise(s=>setTimeout(s,800))]);
+    if(n!==turno)return;if(ac.state!=='running')throw new Error('sin-audio');
+    nodo=ac.createBufferSource();nodo.buffer=a;nodo.connect(ac.destination);nodo.start(ac.currentTime+espera);avisoVoz('');
+  }catch(e){if(n!==turno)return;console.error(e);hablaSistema(t)}
+}
 function campana(){
   if(!voz||!ac)return;try{[[660,0],[880,.16]].forEach(([f,d])=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+d;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.25,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.3);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.32)})}catch(e){console.error(e)}
 }
@@ -917,14 +939,14 @@ function pausar(){if(!R?.on)return;R.q=Math.max(1000,R.fin-Date.now());R.on=fals
 document.addEventListener('visibilitychange',()=>document.hidden&&pausar());
 function rutina(k){
   const ps=pasos(k);R={k,p:ps,i:0,q:ps[0][1]*1000,on:false};F={k:'rut'};
-  hoja.innerHTML=`<form class="timer">${cabH(RUT[k].t)}<p class="cualr"><b>${RUT[k].v[cual(k)][0]}</b> <button type="button" class="link" data-a="otraR">Otra rutina</button></p><div class="esc" style="background:${RUT[k].col}"><div id="fig"></div><div class="reloj"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="43" fill="#fff" stroke="#F0E9F9" stroke-width="9"/><circle id="aro" cx="50" cy="50" r="43" fill="none" stroke="#3B2255" stroke-width="9" stroke-linecap="round" pathLength="100" stroke-dasharray="100"/></svg><div class="num" id="seg"></div></div></div><div class="paso" id="paso"></div><p class="muted">${RUT[k].nota}</p><div class="mus">${kw('nota')}<a class="btn soft small" id="mus" href="${esc(abreMus(k))}" target="_blank" rel="noopener">${musUrl(k)?'Poner mi música':'Buscar en Spotify'}</a><button type="button" class="link" data-a="musica">${musUrl(k)?'Cambiar':'Elegir playlist'}</button></div><div class="pie" style="width:100%"><button type="button" class="btn line" data-a="saltar">Siguiente</button><button type="button" class="btn" style="flex:1" id="play" data-a="play">Empezar</button></div><label class="rep"><input type="checkbox" id="voz" ${voz?'checked':''}>Decir los pasos en voz alta</label><p class="err" id="avVoz" role="status" hidden></p><button type="button" class="link" style="margin-bottom:22px" data-a="probarVoz">Probar voz</button></form>`;
-  hoja.showModal();rPaso();
+  hoja.innerHTML=`<form class="timer">${cabH(RUT[k].t)}<p class="cualr"><b>${RUT[k].v[cual(k)][0]}</b> <button type="button" class="link" data-a="otraR">Otra rutina</button></p><div class="esc" style="background:${RUT[k].col}"><div id="fig"></div><div class="reloj"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="43" fill="#fff" stroke="#F0E9F9" stroke-width="9"/><circle id="aro" cx="50" cy="50" r="43" fill="none" stroke="#3B2255" stroke-width="9" stroke-linecap="round" pathLength="100" stroke-dasharray="100"/></svg><div class="num" id="seg"></div></div></div><div class="paso" id="paso"></div><p class="muted">${RUT[k].nota}</p><div class="mus">${kw('nota')}<a class="btn soft small" id="mus" href="${esc(abreMus(k))}" target="_blank" rel="noopener">${musUrl(k)?'Poner mi música':'Buscar en Spotify'}</a><button type="button" class="link" data-a="musica">${musUrl(k)?'Cambiar':'Elegir playlist'}</button></div><div class="pie" style="width:100%"><button type="button" class="btn line" data-a="saltar">Siguiente</button><button type="button" class="btn" style="flex:1" id="play" data-a="play">Empezar</button></div><label class="rep"><input type="checkbox" id="voz" ${voz?'checked':''}>Decir los pasos en voz alta</label>${esIOS()?'<p class="muted">Para oírla, quita el modo silencio del iPhone.</p>':''}<p class="err" id="avVoz" role="status" hidden></p><button type="button" class="link" style="margin-bottom:22px" data-a="probarVoz">Probar voz</button></form>`;
+  hoja.showModal();rPaso();cargarVoz();
 }
 function rPaso(){const p=R.p,[t,,d,ex,inv]=p[R.i];$('#fig').innerHTML=figura(ex,inv);$('#paso').innerHTML=`<h2>${t}</h2><p>${d}</p><p class="muted">Paso ${R.i+1} de ${p.length}${p[R.i+1]?'. Sigue: '+p[R.i+1][0].toLowerCase():''}</p>`;rTic()}
 function rTic(){if(!R)return;if(R.on){R.q=R.fin-Date.now();if(R.q<=0)return rSig()}$('#seg').textContent=Math.ceil(R.q/1000);$('#aro').setAttribute('stroke-dashoffset',100-R.q/R.p[R.i][1]/10)}
 function rSig(){
   const p=R.p;if(R.i+1>=p.length){const h=habs().find(x=>x.rut===R.k);if(h&&!listo(h))anotar(h,h.meta||1);di('Terminaste. ¡Muy bien!');R=null;return fin('Terminaste la rutina completa.',null,'habito')}
-  R.i++;R.q=p[R.i][1]*1000;R.fin=Date.now()+R.q;rPaso();if(R.on)campana();if(R.on)di(p[R.i][0]+'. '+p[R.i][2]);
+  R.i++;R.q=p[R.i][1]*1000;R.fin=Date.now()+R.q;rPaso();if(R.on){campana();di(p[R.i][0]+'. '+p[R.i][2],.45)};
 }
 setInterval(rTic,250);
 /* ---------- Avisos con la app abierta ---------- */
@@ -1028,7 +1050,7 @@ const AH={
   rutina(b){rutina(b.dataset.v)},saltar(){rSig()},
   otraR(){const k=R.k;giroR[k]=(giroR[k]||0)+1;callar();hoja.close();pintar();rutina(k)},
   musica(){formMusica(R.k)},quitaMus(){ponMusica(F.r,'')},
-  probarVoz(){prepararSonido();if(!voz){voz=true;$('#voz').checked=true}campana();di('Hola. Así te voy a acompañar en la rutina.')},
+  probarVoz(){prepararSonido();if(!voz){voz=true;$('#voz').checked=true}campana();di('Hola. Así te voy a acompañar en la rutina.',.45)},
   play(){R.on=!R.on;if(R.on){prepararSonido();R.fin=Date.now()+R.q;const p=R.p[R.i];di(p[0]+'. '+p[2]);navigator.wakeLock?.request('screen').then(w=>wl=w).catch(()=>0)}else callar();$('#play').textContent=R.on?'Pausar':'Seguir'},
   habito(b){if(hoja.open)hoja.close();abrirHab(uno(b))},
   icono(b){F.ic=b.dataset.v;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))},
