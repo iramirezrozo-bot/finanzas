@@ -244,6 +244,10 @@ body.fuera header,body.fuera nav{display:none}body.fuera{padding-left:0}
 @media(prefers-reduced-motion:no-preference){.mov>g:last-child>g:last-of-type{animation:pB 2.8s steps(1) infinite}.mov>g:last-child>g:nth-last-of-type(2){animation:pA 2.8s steps(1) infinite}}
 @keyframes pA{50%{opacity:0}}@keyframes pB{50%{opacity:1}}
 .mus{gap:4px 10px;width:100%}.mus .kw{width:36px;height:36px}
+.pasa{display:flex;align-items:center;gap:10px}.pasa span{flex:1;font-weight:600}.pasa b{min-width:58px;text-align:center;font-size:22px}
+.pasa button{width:48px;height:48px;border-radius:50%;background:var(--lila);font-size:24px;line-height:1;font-weight:600}.pasa button:disabled{opacity:.35}
+.durt .num{font-size:38px;margin-right:6px}.quieta *{animation-play-state:paused!important}.mov>g:last-child>g{animation-duration:3.2s!important}
+.cualr{flex-wrap:wrap;justify-content:center;gap:0 14px}.ser{font-weight:700}
 @media(min-width:600px){dialog{margin:auto;border-radius:28px}}
 @media(min-width:960px){
   body{padding:0 0 40px 212px}
@@ -741,7 +745,6 @@ const D='descanso',RUT={
     ['Abdomen y espalda',['calienta','bicho',D,'plancha',D,'superman',D,'abdomen',D,'flexion',D,'lado+','lado-',D,'puente','calma']]]}};
 const giroR={};
 const cual=k=>(Math.floor(dt(hoy())/864e5)+(giroR[k]||0))%RUT[k].v.length;
-const pasos=k=>RUT[k].v[cual(k)][1].map(id=>{const l=id.slice(-1),s=l==='+'||l==='-',e=EX[s?id.slice(0,-1):id];return[s?`${e[0]}, ${l==='+'?'lado derecho':'lado izquierdo'}`:e[0],e[1],e[2],e,l==='-']});
 function cuerpo(p){
   const q=a=>a*Math.PI/180,va=([x,y],a,l)=>[x+Math.cos(q(a))*l,y+Math.sin(q(a))*l],H=[0,0],N=va(H,p[0],42),C=va(N,p[1],19);
   const br=b=>{const e=va(N,b[0],18);return[N,e,va(e,b[1],18)]},pi=(l,f)=>{const k=va(H,l[0],27),t=va(k,l[1],27);return[H,k,t,va(t,f??0,8)]};
@@ -824,7 +827,7 @@ const tIdea=k=>{const[t,i,c]=IDEAS[k],q=idea(k);return `<div class="rut" style="
 function vHab(){
   const lun=mas(hoy(),-((new Date().getDay()+6)%7));
   return `<section class="pagina"><h2>Mis hábitos</h2><p>Toca un día para marcarlo si se te pasó.</p></section><div class="cuerpo c2">
-  <section class="ancho"><div class="ruts">${Object.entries(RUT).map(([k,r])=>`<div class="rut" style="background:${r.col}">${kw(r.ic)}<div><b>${r.t}</b><span>Hoy: ${RUT[k].v[cual(k)][0].toLowerCase()}. ${Math.round(pasos(k).reduce((s,x)=>s+x[1],0)/60)} minutos con dibujos y voz</span></div><div class="acc"><button class="btn small" data-a="rutina" data-v="${k}">Empezar</button></div></div>`).join('')}</div></section>
+  <section class="ancho"><div class="ruts">${Object.entries(RUT).map(([k,r])=>`<div class="rut" style="background:${r.col}">${kw(r.ic)}<div><b>${r.t}</b><span>Hoy: ${RUT[k].v[cual(k)][0].toLowerCase()}. ${resAj(k)}, ${mins(k)} min</span></div><div class="acc"><button class="btn small" data-a="rutina" data-v="${k}">Empezar</button><button class="btn soft small" data-a="ajusteR" data-v="${k}">Ajustar</button></div></div>`).join('')}</div></section>
   <section class="ancho"><div class="cab"><h2>Esta semana</h2><button class="btn line small" data-a="habito">Agregar hábito</button></div>${habs().map(h=>{const r=rachaH(h);return `<div class="sem"><span class="ic" style="background:${COLH[h.icon]||'#DCCFFF'}">${kw(h.icon)}</span><button class="ed" data-a="habito" data-id="${esc(h.id)}"><b>${esc(h.name)}</b><span class="muted">${freq(h)}${h.f==='cada'&&H.ult?.[h.id]?`, próxima el ${dt(prox(h)).toLocaleDateString('es-CO',{day:'numeric',month:'long'})}`:r>1?`, llevas ${r} seguidos`:''}</span></button><div class="puntos">${[0,1,2,3,4,5,6].map(i=>{const f=mas(lun,i),s=listo(h,f),t=h.f==='cada'?s:toca(h,f);return `<button class="${t?'':'no'}" data-a="punto" data-id="${esc(h.id)}" data-v="${f}" ${f>hoy()?'disabled':''} aria-pressed="${s}" aria-label="${esc(h.name)}, ${DIA[dt(f).getDay()]}"><i style="${s?'background:'+(COLH[h.icon]||'#DCCFFF'):''}">${s?ico(ICON.ok):''}</i>${DL[dt(f).getDay()]}</button>`}).join('')}</div></div>`}).join('')}</section>
   <section class="ancho"><div class="cab"><h2>La casa, un poquito cada día</h2><button class="btn line small" data-a="casa">Cambiar</button></div>${[1,2,3,4,5,6,0].map(i=>`<div class="fila"><span class="txt"><b>${esc(casa()[i])}</b><span class="muted">${DIA[i][0].toUpperCase()+DIA[i].slice(1)}${i===new Date().getDay()?', hoy':''}</span></span></div>`).join('')}</section></div>`;
 }
@@ -860,6 +863,7 @@ function guardarHab(){
   if(F.k==='idea'){let u;try{u=new URL($('#url').value.trim());if(!/^https?:$/.test(u.protocol))throw 0}catch{return error('Pega el enlace completo, empezando por https://'),true}
     if(guardaH({ideas:[{name:$('#nombre').value.trim()||'Idea guardada',url:u.href},...(H.ideas||[])]}))fin('Idea guardada');return true}
   if(F.k==='cita'){guardarCita();return true}
+  if(F.k==='ajr'){const k=F.r;guardaH({rut:{...H.rut,[k]:F.a}});hoja.close();pintar();rutina(k);return true}
   if(F.k==='musica'){let u;try{u=new URL($('#url').value.trim());if(u.protocol!=='https:'||!/(^|\.)(spotify\.com|spotify\.link|music\.apple\.com|youtube\.com|youtu\.be)$/.test(u.hostname))throw 0}catch{return error('Pega un enlace de Spotify, Apple Music o YouTube.'),true}
     ponMusica(F.r,u.href);return true}
   if(F.k==='aj'){const a=$('#apodo').value.trim();if(ajustar({apodo:a}))fin(a?`Listo, ${a}`:'Vuelvo a usar tu nombre de Google');return true}
@@ -873,6 +877,54 @@ function guardarHab(){
   const h={id:o?.id||uid(),name,icon:F.ic,f:F.fr,meta,horas:[...new Set([...document.querySelectorAll('#horas input')].map(x=>x.value).filter(Boolean))].sort(),...(F.fr==='sem'?{dias:F.dias.sort()}:{}),...(F.fr==='cada'?{n}:{}),...(o?.rut?{rut:o.rut}:{}),...(o?.idea?{idea:o.idea}:{})};
   if(guardaH({list:o?habs().map(x=>x.id===o.id?h:x):[...habs(),h]}))fin(o?'Hábito actualizado':'Hábito nuevo guardado.',null,o?'':'plan');return true;
 }
+/* ---------- Duración, series y repeticiones ---------- */
+const RITMO=3.2,QUIETO=['plancha','lado','calienta','calma'];
+const AJ0={estirar:{seg:40,vue:1},ejercicio:{modo:'rep',ser:2,rep:12,seg:40,des:30}};
+const LIM={seg:[15,90,5],vue:[1,3,1],ser:[1,5,1],rep:[5,20,1],des:[10,90,5]};
+const ajR=k=>({...AJ0[k],...H.rut?.[k]});
+const durVoz=t=>Math.ceil(t.length/13)+1;
+// Arma la lista de pasos. Cada uno: [nombre, segundos, explicación, dibujo, espejo, extra].
+function pasos(k,aj=ajR(k)){
+  const l=[],ids=RUT[k].v[cual(k)][1].filter(x=>x!==D);
+  const dat=id=>{const c=id.slice(-1),s=c==='+'||c==='-',b=s?id.slice(0,-1):id,e=EX[b];return{b,e,inv:c==='-',n:s?`${e[0]}, ${c==='+'?'lado derecho':'lado izquierdo'}`:e[0]}};
+  if(k==='estirar'){
+    for(let v=1;v<=aj.vue;v++)ids.forEach((id,i)=>{const{e,inv,n}=dat(id);l.push([n,aj.seg,e[2],e,inv,{info:aj.vue>1?`Vuelta ${v} de ${aj.vue}`:'',voz:[...(v>1&&!i?[`Vuelta ${v} de ${aj.vue}.`]:[]),n+'. '+e[2]]}])});
+    return l;
+  }
+  const des=()=>l.push([EX[D][0],aj.des,EX[D][2],EX[D],false,{des:true,info:'',voz:['Descansa.']}]);
+  ids.forEach(id=>{
+    const{b,e,inv,n}=dat(id),t=n+'. '+e[2];
+    if(b==='calienta'||b==='calma'){if(b==='calma')des();l.push([n,e[1],e[2],e,inv,{info:'',voz:[t]}]);return}
+    const rep=aj.modo==='rep'&&!QUIETO.includes(b);
+    for(let s=1;s<=aj.ser;s++){
+      if(l.length>1)des();
+      const voz=s===1?[t,...(rep?[`${aj.rep} repeticiones.`]:[])]:[`Serie ${s} de ${aj.ser}.`],pre=rep?(s===1?durVoz(t)+3:3):0;
+      l.push([n,rep?pre+aj.rep*RITMO:QUIETO.includes(b)?Math.min(aj.seg,e[1]+10):aj.seg,e[2],e,inv,{rep:rep?aj.rep:0,pre,voz,info:[aj.ser>1?`Serie ${s} de ${aj.ser}`:'',rep?`${aj.rep} repeticiones`:''].filter(Boolean).join(', ')}]);
+    }
+  });
+  return l;
+}
+const mins=(k,aj)=>Math.max(1,Math.round(pasos(k,aj).reduce((s,x)=>s+x[1],0)/60));
+const resAj=k=>{const a=ajR(k);return k==='estirar'?`${a.seg} segundos por postura${a.vue>1?`, ${a.vue} vueltas`:''}`:`${pl(a.ser,'serie','series')} de ${a.modo==='rep'?a.rep+' repeticiones':a.seg+' segundos'}`};
+const PRE={estirar:[['Corta',{seg:25,vue:1}],['Media',{seg:40,vue:1}],['Larga',{seg:40,vue:2}]],ejercicio:[['Corta',{ser:1}],['Media',{ser:2}],['Larga',{ser:3}]]};
+function formAjR(k){
+  if(R){pausar();callar();R=null}
+  if(hoja.open)hoja.close();F={k:'ajr',r:k,a:ajR(k)};hoja.innerHTML=`<form id="fAj"></form>`;pintaAj();hoja.showModal();
+}
+function pintaAj(){
+  const{r:k,a}=F,foco=document.activeElement?.dataset?.f,fila=(c,t,u='')=>`<div class="pasa"><span>${t}</span><button type="button" data-a="paso" data-k="${c}" data-v="-1" data-f="${c}-" aria-label="Menos ${t.toLowerCase()}" ${a[c]<=LIM[c][0]?'disabled':''}>−</button><b class="num" aria-live="polite">${a[c]}${u}</b><button type="button" data-a="paso" data-k="${c}" data-v="1" data-f="${c}+" aria-label="Más ${t.toLowerCase()}" ${a[c]>=LIM[c][1]?'disabled':''}>+</button></div>`;
+  $('#fAj').innerHTML=`${cabH('Ajustar rutina')}<p class="durt"><b class="num">${mins(k,a)} min</b> ${RUT[k].t.toLowerCase()}</p>
+  <fieldset><legend>Duración</legend><div class="chips">${PRE[k].map(([n,x],i)=>`<button type="button" data-a="preR" data-v="${i}" aria-pressed="${Object.keys(x).every(z=>x[z]===a[z])}">${n}, ${mins(k,{...a,...x})} min</button>`).join('')}</div></fieldset>
+  ${k==='estirar'?fila('seg','Tiempo por postura',' s')+fila('vue','Vueltas'):`<div class="dos">${[['rep','Por repeticiones'],['seg','Por tiempo']].map(x=>`<button type="button" data-a="modoR" data-v="${x[0]}" aria-pressed="${a.modo===x[0]}">${x[1]}</button>`).join('')}</div>${fila('ser','Series')+(a.modo==='rep'?fila('rep','Repeticiones'):fila('seg','Tiempo por serie',' s'))+fila('des','Descanso',' s')}${a.modo==='rep'?'<p class="muted">La voz cuenta las repeticiones. Las planchas van por tiempo.</p>':''}`}
+  <div class="pie"><button class="btn" type="submit">Guardar</button></div>`;
+  if(foco)$(`[data-f="${foco}"]`)?.focus();
+}
+const AR={
+  ajusteR(b){formAjR(b.dataset.v||R.k)},
+  paso(b){const c=b.dataset.k,[mi,ma,p]=LIM[c];F.a[c]=Math.min(ma,Math.max(mi,F.a[c]+p*+b.dataset.v));pintaAj()},
+  preR(b){Object.assign(F.a,PRE[F.r][b.dataset.v][1]);pintaAj()},
+  modoR(b){F.a.modo=b.dataset.v;pintaAj()}
+};
 /* ---------- Rutina guiada ---------- */
 let R=null,voz=true,wl=null;
 let uVoz=null,tCan=0,tDi,tVig,ac=null;
@@ -885,7 +937,7 @@ function vozEs(){
   return l.sort((a,b)=>p(a)-p(b))[0]||null;
 }
 const avisoVoz=t=>{const e=$('#avVoz');if(e){e.textContent=t;e.hidden=!t}};
-function callar(sigue){if(!sigue)turno++;try{nodo?.stop()}catch{}nodo=null;clearTimeout(tDi);clearTimeout(tVig);uVoz=null;if(SS&&(SS.speaking||SS.pending)){SS.cancel();tCan=Date.now()}}
+function callar(sigue){if(!sigue)turno++;nodo?.forEach(o=>{try{o.stop()}catch{}});nodo=null;clearTimeout(tDi);clearTimeout(tVig);uVoz=null;if(SS&&(SS.speaking||SS.pending)){SS.cancel();tCan=Date.now()}}
 function hablaSistema(t,otra){
   if(!voz)return;if(!SS)return avisoVoz('Este navegador no tiene voz. Te aviso con un sonido.');
   callar(true);const falta=Math.max(otra?350:0,350-(Date.now()-tCan));
@@ -909,17 +961,24 @@ function prepararSonido(){
 }
 // En iPhone el sonido puede quedar mudo al volver de otra app: se crea de nuevo en el siguiente toque.
 document.addEventListener('visibilitychange',()=>document.hidden&&(acViejo=true));
-const cargarVoz=()=>VZ??=fetch('voz.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).catch(e=>{console.error(e);VZ=null;return{}});
+const cargarVoz=()=>VZ??=fetch('voz.json?v=2').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).catch(e=>{console.error(e);VZ=null;return{}});
 let turno=0;
 async function di(t,espera=0){
+  t=[t].flat();
   if(!voz)return;const n=++turno;callar(true);
   try{
-    const b=(await cargarVoz())[t];if(!b||!ac)throw new Error('sin-clip');
-    const a=await ac.decodeAudioData(Uint8Array.from(atob(b),c=>c.charCodeAt(0)).buffer);
+    const z=await cargarVoz();if(!ac||t.some(x=>!z[x]))throw new Error('sin-clip');
+    const a=await Promise.all(t.map(clip));
     if(ac.state!=='running')await Promise.race([ac.resume(),new Promise(s=>setTimeout(s,800))]);
     if(n!==turno)return;if(ac.state!=='running')throw new Error('sin-audio');
-    nodo=ac.createBufferSource();nodo.buffer=a;nodo.connect(ac.destination);nodo.start(ac.currentTime+espera);avisoVoz('');
-  }catch(e){if(n!==turno)return;console.error(e);hablaSistema(t)}
+    let c=ac.currentTime+espera;nodo=a.map(x=>{const o=suena(x,c);c+=x.duration+.15;return o});avisoVoz('');
+  }catch(e){if(n!==turno)return;console.error(e);hablaSistema(t.join(' '))}
+}
+const clip=async x=>ac.decodeAudioData(Uint8Array.from(atob((await cargarVoz())[x]),c=>c.charCodeAt(0)).buffer);
+function suena(b,c){const o=ac.createBufferSource();o.buffer=b;o.connect(ac.destination);o.start(c);return o}
+async function cuenta(n){
+  if(!voz||!ac)return;const t=turno;
+  try{const z=await cargarVoz();if(!z['#'+n])return campana();const b=await clip('#'+n);if(t===turno)nodo=[...(nodo||[]),suena(b,ac.currentTime)]}catch(e){console.error(e)}
 }
 function campana(){
   if(!voz||!ac)return;try{[[660,0],[880,.16]].forEach(([f,d])=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+d;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.25,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.3);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.32)})}catch(e){console.error(e)}
@@ -934,19 +993,32 @@ function formMusica(k){
   hoja.showModal();
 }
 function ponMusica(k,url){guardaH({musica:{...H.musica,[k]:url}});hoja.close();pintar();rutina(k);Object.assign(R,vuelta);rPaso();if(R.i)$('#play').textContent='Seguir'}
-function pausar(){if(!R?.on)return;R.q=Math.max(1000,R.fin-Date.now());R.on=false;callar();const b=$('#play');if(b)b.textContent='Seguir';rTic()}
+function pausar(){if(!R?.on)return;R.q=Math.max(1000,R.fin-Date.now());R.on=false;callar();const b=$('#play');if(b)b.textContent='Seguir';$('#fig')?.classList.add('quieta');rTic()}
 // Si sale a cambiar la canción, la rutina la espera.
 document.addEventListener('visibilitychange',()=>document.hidden&&pausar());
 function rutina(k){
   const ps=pasos(k);R={k,p:ps,i:0,q:ps[0][1]*1000,on:false};F={k:'rut'};
-  hoja.innerHTML=`<form class="timer">${cabH(RUT[k].t)}<p class="cualr"><b>${RUT[k].v[cual(k)][0]}</b> <button type="button" class="link" data-a="otraR">Otra rutina</button></p><div class="esc" style="background:${RUT[k].col}"><div id="fig"></div><div class="reloj"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="43" fill="#fff" stroke="#F0E9F9" stroke-width="9"/><circle id="aro" cx="50" cy="50" r="43" fill="none" stroke="#3B2255" stroke-width="9" stroke-linecap="round" pathLength="100" stroke-dasharray="100"/></svg><div class="num" id="seg"></div></div></div><div class="paso" id="paso"></div><p class="muted">${RUT[k].nota}</p><div class="mus">${kw('nota')}<a class="btn soft small" id="mus" href="${esc(abreMus(k))}" target="_blank" rel="noopener">${musUrl(k)?'Poner mi música':'Buscar en Spotify'}</a><button type="button" class="link" data-a="musica">${musUrl(k)?'Cambiar':'Elegir playlist'}</button></div><div class="pie" style="width:100%"><button type="button" class="btn line" data-a="saltar">Siguiente</button><button type="button" class="btn" style="flex:1" id="play" data-a="play">Empezar</button></div><label class="rep"><input type="checkbox" id="voz" ${voz?'checked':''}>Decir los pasos en voz alta</label>${esIOS()?'<p class="muted">Para oírla, quita el modo silencio del iPhone.</p>':''}<p class="err" id="avVoz" role="status" hidden></p><button type="button" class="link" style="margin-bottom:22px" data-a="probarVoz">Probar voz</button></form>`;
+  hoja.innerHTML=`<form class="timer">${cabH(RUT[k].t)}<p class="cualr"><b>${RUT[k].v[cual(k)][0]}</b> <button type="button" class="link" data-a="otraR">Otra rutina</button> <button type="button" class="link" data-a="ajusteR">Ajustar, ${mins(k)} min</button></p><div class="esc" style="background:${RUT[k].col}"><div id="fig"></div><div class="reloj"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="43" fill="#fff" stroke="#F0E9F9" stroke-width="9"/><circle id="aro" cx="50" cy="50" r="43" fill="none" stroke="#3B2255" stroke-width="9" stroke-linecap="round" pathLength="100" stroke-dasharray="100"/></svg><div class="num" id="seg"></div></div></div><div class="paso" id="paso"></div><p class="muted">${RUT[k].nota}</p><div class="mus">${kw('nota')}<a class="btn soft small" id="mus" href="${esc(abreMus(k))}" target="_blank" rel="noopener">${musUrl(k)?'Poner mi música':'Buscar en Spotify'}</a><button type="button" class="link" data-a="musica">${musUrl(k)?'Cambiar':'Elegir playlist'}</button></div><div class="pie" style="width:100%"><button type="button" class="btn line" data-a="saltar">Siguiente</button><button type="button" class="btn" style="flex:1" id="play" data-a="play">Empezar</button></div><label class="rep"><input type="checkbox" id="voz" ${voz?'checked':''}>Decir los pasos en voz alta</label>${esIOS()?'<p class="muted">Para oírla, quita el modo silencio del iPhone.</p>':''}<p class="err" id="avVoz" role="status" hidden></p><button type="button" class="link" style="margin-bottom:22px" data-a="probarVoz">Probar voz</button></form>`;
   hoja.showModal();rPaso();cargarVoz();
 }
-function rPaso(){const p=R.p,[t,,d,ex,inv]=p[R.i];$('#fig').innerHTML=figura(ex,inv);$('#paso').innerHTML=`<h2>${t}</h2><p>${d}</p><p class="muted">Paso ${R.i+1} de ${p.length}${p[R.i+1]?'. Sigue: '+p[R.i+1][0].toLowerCase():''}</p>`;rTic()}
-function rTic(){if(!R)return;if(R.on){R.q=R.fin-Date.now();if(R.q<=0)return rSig()}$('#seg').textContent=Math.ceil(R.q/1000);$('#aro').setAttribute('stroke-dashoffset',100-R.q/R.p[R.i][1]/10)}
+const dibR=()=>{const x=R.p[R.i];$('#fig').innerHTML=figura(x[3],x[4]);$('#fig').classList.toggle('quieta',!R.on)};
+function rPaso(){
+  const p=R.p,[t,,d,,,x]=p[R.i],sig=p.slice(R.i+1).find(y=>!y[5].des),k=p.filter(y=>!y[5].des);R.rep=0;R.cue=false;dibR();
+  $('#paso').innerHTML=`<h2>${t}</h2>${x.info?`<p class="ser">${x.info}</p>`:''}<p>${x.des&&sig?`Sigue: ${sig[0].toLowerCase()}${sig[5].info?'. '+sig[5].info:''}.`:d}</p><p class="muted">${Math.round(R.i/p.length*100)}% de la rutina${!x.des&&sig?'. Sigue: '+(sig[0]===t?'otra serie':sig[0].toLowerCase()):''}</p>`;rTic();
+}
+function rTic(){
+  if(!R||!$('#seg'))return;if(R.on){R.q=R.fin-Date.now();if(R.q<=0)return rSig()}
+  const x=R.p[R.i],tot=x[1]*1000,va=(tot-R.q)/1000,e=x[5];let t=Math.ceil(R.q/1000);
+  if(e.rep){
+    if(va<e.pre)t=R.on?Math.ceil(e.pre-va):'x'+e.rep;
+    else{const n=Math.min(e.rep,Math.floor((va-e.pre)/RITMO+.001)+1);t=n+'/'+e.rep;if(!R.cue){R.cue=true;dibR()}if(R.on&&n!==R.rep){R.rep=n;cuenta(n)}}
+  }
+  $('#seg').textContent=t;$('#seg').style.fontSize=String(t).length>3?'20px':'';$('#aro').setAttribute('stroke-dashoffset',100-R.q/tot*100);
+}
+const diPaso=(c)=>{R.dicho=R.i;const v=R.p[R.i][5].voz;if(c)campana();di(v,c?.45:0)};
 function rSig(){
   const p=R.p;if(R.i+1>=p.length){const h=habs().find(x=>x.rut===R.k);if(h&&!listo(h))anotar(h,h.meta||1);di('Terminaste. ¡Muy bien!');R=null;return fin('Terminaste la rutina completa.',null,'habito')}
-  R.i++;R.q=p[R.i][1]*1000;R.fin=Date.now()+R.q;rPaso();if(R.on){campana();di(p[R.i][0]+'. '+p[R.i][2],.45)};
+  R.i++;R.q=p[R.i][1]*1000;R.fin=Date.now()+R.q;rPaso();if(R.on)diPaso(true);
 }
 setInterval(rTic,250);
 /* ---------- Avisos con la app abierta ---------- */
@@ -1042,7 +1114,7 @@ async function invitar(){
 const irHash=()=>{const v=location.hash.slice(1);if(['hoy','ag','din','ideas','hab'].includes(v)){vista=v;history.replaceState(null,'',location.pathname+location.search)}};
 navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.ir){vista=e.data.ir;pintar();scrollTo(0,0)}});
 const uno=b=>habs().find(h=>h.id===b.dataset.id);
-const AH={
+const AH={...AR,
   vaso(b){const h=uno(b),v=+b.dataset.v;anotar(h,val(h.id)===v?v-1:v);pintar();const x=val(h.id);if(x!==v)return;const td=deHoy().every(y=>listo(y));if(td)felicita('dia','Completaste todos tus hábitos de hoy.');else felicita('habito',x>=h.meta?`${h.name}: meta de hoy cumplida.`:`${h.name}: vas ${x} de ${h.meta}.`)},
   hecho(b){const h=uno(b),l=listo(h);anotar(h,l?0:h.meta||1);pintar();if(!l){const td=deHoy().every(x=>listo(x));felicita(td?'dia':'habito',td?'Completaste todos tus hábitos de hoy.':`${h.name}: hecho.`)}},
   punto(b){const h=uno(b),f=b.dataset.v;anotar(h,listo(h,f)?0:h.meta||1,f);pintar()},
@@ -1051,7 +1123,7 @@ const AH={
   otraR(){const k=R.k;giroR[k]=(giroR[k]||0)+1;callar();hoja.close();pintar();rutina(k)},
   musica(){formMusica(R.k)},quitaMus(){ponMusica(F.r,'')},
   probarVoz(){prepararSonido();if(!voz){voz=true;$('#voz').checked=true}campana();di('Hola. Así te voy a acompañar en la rutina.',.45)},
-  play(){R.on=!R.on;if(R.on){prepararSonido();R.fin=Date.now()+R.q;const p=R.p[R.i];di(p[0]+'. '+p[2]);navigator.wakeLock?.request('screen').then(w=>wl=w).catch(()=>0)}else callar();$('#play').textContent=R.on?'Pausar':'Seguir'},
+  play(){R.on=!R.on;if(R.on){prepararSonido();R.fin=Date.now()+R.q;if(R.dicho!==R.i||R.p[R.i][1]*1000-R.q<6000)diPaso();navigator.wakeLock?.request('screen').then(w=>wl=w).catch(()=>0)}else callar();$('#play').textContent=R.on?'Pausar':'Seguir';$('#fig').classList.toggle('quieta',!R.on)},
   habito(b){if(hoja.open)hoja.close();abrirHab(uno(b))},
   icono(b){F.ic=b.dataset.v;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))},
   fr(b){F.fr=b.dataset.v;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#fsem').hidden=F.fr!=='sem';$('#fcada').hidden=F.fr!=='cada'},

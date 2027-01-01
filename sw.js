@@ -1,7 +1,7 @@
 // Guarda la app para abrirla sin internet y abre la app al tocar un aviso.
-const C='a-mi-ritmo-E';
+const C='a-mi-ritmo-F';
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(['./','manifest.webmanifest','icono-192.png'])).then(()=>self.skipWaiting())));
-self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(l=>Promise.all(l.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
   const u=new URL(e.request.url);
   const propio=u.origin===location.origin&&!u.pathname.startsWith('/__/'),lib=u.hostname==='www.gstatic.com'&&u.pathname.startsWith('/firebasejs/');
